@@ -649,8 +649,14 @@ async function estado(id, paymentId) {
   return [200, pedidoPublico(order)];
 }
 
-// Último aviso (webhook) de cada pasarela desde que arrancó la tienda: sirve para ver que llegan
-const ultimoAviso = {};
+// Último aviso (webhook) de cada pasarela: sirve para ver que llegan. 30/11/2026: queda guardado en avisos.json,
+// así no se pierde cada vez que la tienda se reinicia (al publicar o al cargar claves).
+const AVISOS = ruta('avisos.json');
+const ultimoAviso = (() => { const d = leerJson(AVISOS); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; })();
+function anotarAviso(k) {
+  ultimoAviso[k] = new Date().toISOString();
+  try { escribir(AVISOS, aJson(ultimoAviso)); } catch (err) { console.error('[avisos]', err.message); }
+}
 
 // x-signature: "ts=…,v1=…". Se firma "id:<data.id>;request-id:<x-request-id>;ts:<ts>;" con la clave secreta del webhook.
 function firmaMercadoPago(headers, url, body) {
@@ -666,7 +672,7 @@ function firmaMercadoPago(headers, url, body) {
 }
 
 async function avisoMercadoPago(body, url, headers = {}) {
-  ultimoAviso.mercadopago = new Date().toISOString();
+  anotarAviso('mercadopago');
   if (!firmaMercadoPago(headers, url, body)) return console.error('[webhook Mercado Pago] aviso con firma inválida: se ignora');
   const type = body.type || body.topic || url.searchParams.get('type') || url.searchParams.get('topic');
   const paymentId = (body.data && body.data.id) || url.searchParams.get('data.id') || (type === 'payment' && url.searchParams.get('id'));
@@ -681,10 +687,19 @@ async function avisoMercadoPago(body, url, headers = {}) {
 }
 
 async function avisoGoCuotas(body) {
-  ultimoAviso.gocuotas = new Date().toISOString();
+  anotarAviso('gocuotas');
   const order = body.order_reference_id && buscar(String(body.order_reference_id));
   if (!order || order.method !== 'gocuotas') return;
-  if (!body.order_id) return void actualizar(order.id, { status: 'review' });
+  // Un pedido ya pagado no cambia por un aviso viejo
+  if (order.status === 'approved') return;
+  if (!body.order_id) {
+    // 30/11/2026: sin número de orden, GO cuotas avisa que el cliente no pagó (el aviso de cancelación llega a los
+    // 30 minutos, con status "denied"): el pedido queda como no pagado. Si dijera "approved", a revisar en su panel.
+    const st = String(body.status || '').toLowerCase();
+    if (['denied', 'rejected', 'cancelled', 'canceled'].includes(st)) return void actualizar(order.id, { status: 'rejected', gateway: { ...order.gateway, gatewayStatus: st } });
+    if (st === 'approved') return void actualizar(order.id, { status: 'review', gateway: { ...order.gateway, gatewayStatus: st } });
+    return; // "undefined": todavía esperando el pago
+  }
   try {
     await gcSincronizar(order, body.order_id);
   } catch (err) {

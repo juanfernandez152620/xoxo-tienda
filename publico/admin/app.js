@@ -1426,7 +1426,7 @@
         <td><b>${esc(g.name)}</b>${g.cuenta ? `<span class="sub">${esc(g.cuenta)}</span>` : ''}</td>
         <td><span class="chip${cls}">${label}</span></td>
         <td>${conn}</td>
-        <td>${g.ultimoAviso ? when(g.ultimoAviso) : '<span class="muted">Ninguno desde que arrancó la tienda</span>'}</td>
+        <td>${g.ultimoAviso ? when(g.ultimoAviso) : '<span class="muted">Ninguno todavía</span>'}</td>
       </tr>`;
     }).join('');
     return `<section class="card">
