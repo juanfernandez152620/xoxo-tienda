@@ -39,8 +39,10 @@ function precio(product, d) {
   // 27/11/2026: sin la calculadora, el envío se coordina por WhatsApp después de la compra (se paga aparte)
   if (site.shipping.modo === 'coordinar') {
     if (tipo !== 'coordinar') return { error: 'Esa forma de envío no está disponible. Elegí retirar en una sucursal o el envío a coordinar.' };
+    // La provincia se escribe como texto: si es una conocida queda con su nombre de siempre
     const prov = calc.provincia(d.provincia);
-    return { ok: true, envio: { tipo, nombre: 'Envío a coordinar por WhatsApp', ...(prov ? { provincia: prov.nombre } : {}), costo: 0, coordinar: true } };
+    const provincia = prov ? prov.nombre : String(d.provincia || '').trim().slice(0, 40);
+    return { ok: true, envio: { tipo, nombre: 'Envío a coordinar por WhatsApp', ...(provincia ? { provincia } : {}), costo: 0, coordinar: true } };
   }
   if (tipo === 'coordinar') return { error: 'Elegí cómo querés recibir tu compra.' };
   const prov = calc.provincia(d.provincia) || calc.provinciaDeCp(d.cp);

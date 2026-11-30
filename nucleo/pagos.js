@@ -107,9 +107,15 @@ function validar(body) {
   if (buyer.name.length < 3) return { error: 'Escribí tu nombre y apellido.' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(buyer.email)) return { error: 'Revisá tu email.' };
   if (buyer.phone.length < 8) return { error: 'Escribí tu celular con característica (ej: 381 5123456).' };
-  if (buyer.dni && (buyer.dni.length < 7 || buyer.dni.length > 9)) return { error: 'Revisá tu DNI.' };
+  // 30/11/2026: el DNI es obligatorio
+  if (!buyer.dni) return { error: 'Escribí tu DNI.' };
+  if (buyer.dni.length < 7 || buyer.dni.length > 9) return { error: 'Revisá tu DNI.' };
   if (type === 'coordinar') {
-    if (delivery.city.length < 2) return { error: 'Escribí tu localidad, así ya sabemos adónde va el envío.' };
+    // El envío a coordinar pide la dirección completa (30/11/2026)
+    if (delivery.address.length < 5) return { error: 'Escribí la dirección para el envío (calle y número).' };
+    if (delivery.city.length < 2) return { error: 'Escribí la localidad para el envío.' };
+    if (delivery.province.length < 3) return { error: 'Escribí la provincia para el envío.' };
+    if (delivery.cp.length < 4) return { error: 'Escribí el código postal para el envío.' };
   } else if (type !== 'retiro') {
     if (delivery.cp.length < 4) return { error: 'Escribí el código postal para el envío.' };
     if (delivery.city.length < 2) return { error: 'Escribí la localidad para el envío.' };

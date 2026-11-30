@@ -122,8 +122,8 @@
               <div class="co-row">
                 <label class="co-field"><span>Celular (WhatsApp)</span>
                   <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="381 5123456" pattern="[0-9 +\\(\\)\\-]{8,20}"></label>
-                <label class="co-field"><span>DNI <i>(opcional)</i></span>
-                  <input name="dni" inputmode="numeric" pattern="[0-9.]{7,10}" maxlength="10"></label>
+                <label class="co-field"><span>DNI</span>
+                  <input name="dni" inputmode="numeric" required pattern="[0-9.]{7,10}" maxlength="10" placeholder="Sin puntos"></label>
               </div>
             </fieldset>
 
@@ -134,17 +134,21 @@
               <label class="co-field co-branch" hidden><span>Sucursal</span>
                 <select name="branch">${branches.map(b => `<option value="${esc(b.id)}">${esc(b.name)}${b.province ? ` (${esc(b.province)})` : ''}</option>`).join('')}</select></label>
               <div class="co-address" hidden>
-                <div class="co-row">
-                  <label class="co-field"><span>Provincia</span>
-                    <select name="province" autocomplete="address-level1">
-                      <option value="">Elegí…</option>
-                      ${Envios ? Envios.PROVINCIAS.map(p => `<option>${esc(p.nombre)}</option>`).join('') : ''}
-                    </select></label>
-                  <label class="co-field"><span>Localidad</span>
-                    <input name="city" autocomplete="address-level2" maxlength="80"></label>
+                <p class="co-note">¿A dónde te lo mandamos? Después de la compra te escribimos por WhatsApp para coordinar la empresa y el costo del envío, que se paga aparte.</p>
+                <div class="co-row co-row-calle">
+                  <label class="co-field"><span>Calle y número</span>
+                    <input name="address" autocomplete="address-line1" maxlength="120" placeholder="Ej: San Martín 1234"></label>
+                  <label class="co-field"><span>Piso / depto <i>(opcional)</i></span>
+                    <input name="floor" autocomplete="address-line2" maxlength="30" placeholder="Ej: 3° B"></label>
                 </div>
-                <input type="hidden" name="cp"><input type="hidden" name="address">
-                <p class="co-note">Después de la compra te escribimos por WhatsApp para coordinar el envío: la empresa, el costo y la dirección. El envío se paga aparte.</p>
+                <div class="co-row">
+                  <label class="co-field"><span>Localidad</span>
+                    <input name="city" autocomplete="address-level2" maxlength="80" placeholder="Ej: Yerba Buena"></label>
+                  <label class="co-field"><span>Provincia</span>
+                    <input name="province" autocomplete="address-level1" maxlength="40" placeholder="Ej: Tucumán"></label>
+                </div>
+                <label class="co-field co-cp"><span>Código postal</span>
+                  <input name="cp" autocomplete="postal-code" maxlength="8" inputmode="text" placeholder="Ej: 4107"></label>
               </div>
             </fieldset>` : `
             <fieldset class="co-fields co-ship">
@@ -211,6 +215,8 @@
     // El código postal completa la provincia (se puede corregir)
     form.elements.cp.addEventListener('input', () => {
       const p = Envios && Envios.provinciaDeCp(form.elements.cp.value);
+      // (en el envío a coordinar la provincia es texto: el código postal solo la completa si está vacía)
+      if (COORD && form.elements.province.value.trim()) return;
       if (p && form.elements.province.value !== p.nombre) {
         form.elements.province.value = p.nombre;
         paintShipping();
@@ -265,6 +271,8 @@
     $('.co-address').hidden = !envio;
     const form = $('.co-form');
     form.elements.city.required = envio;
+    // Envío a coordinar: la dirección completa (la provincia, como texto)
+    if (COORD) for (const k of ['address', 'province', 'cp']) form.elements[k].required = envio;
     if (!COORD) {
       $('.co-street').hidden = !domicilio;
       form.elements.address.required = domicilio;
@@ -437,7 +445,7 @@
     }
     const saved = store.get('cc:buyer');
     if (!saved) return;
-    for (const key of ['name', 'email', 'phone', 'dni', 'address', 'city', 'province', 'cp', 'branch']) {
+    for (const key of ['name', 'email', 'phone', 'dni', 'address', 'floor', 'city', 'province', 'cp', 'branch']) {
       if (saved[key] && form.elements[key] && !form.elements[key].value) form.elements[key].value = saved[key];
     }
   }
@@ -468,12 +476,13 @@
       plan,
       method,
       buyer: { name: f.name.value, email: f.email.value, phone: f.phone.value, dni: f.dni.value },
-      delivery: { type: ship.id, address: f.address.value, city: f.city.value, province: f.province.value, cp: f.cp.value, branch: f.branch.value },
+      // (el piso o depto va pegado a la dirección)
+      delivery: { type: ship.id, address: [f.address.value.trim(), f.floor && f.floor.value.trim()].filter(Boolean).join(', '), city: f.city.value, province: f.province.value, cp: f.cp.value, branch: f.branch.value },
       coupon: own ? own.code : couponOk ? f.coupon.value.trim() : '',
     };
     store.set('cc:buyer', {
       name: f.name.value, email: f.email.value, phone: f.phone.value, dni: f.dni.value,
-      address: f.address.value, city: f.city.value, province: f.province.value, cp: f.cp.value, branch: f.branch.value,
+      address: f.address.value, floor: f.floor ? f.floor.value : '', city: f.city.value, province: f.province.value, cp: f.cp.value, branch: f.branch.value,
     });
 
     const btn = $('.co-pay');

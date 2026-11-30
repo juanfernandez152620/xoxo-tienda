@@ -196,6 +196,12 @@ html.co-lock, html.co-lock body { overflow: hidden; }
 .co-coord[hidden], .co-regalo[hidden], .co-ship-row[hidden], .co-address[hidden] { display: none; }
 .co-coord { display: grid; gap: 10px; }
 .co-coord .co-note { margin: 0; color: var(--co-muted); font-size: 13px; }
+/* Dirección del envío a coordinar: la calle más ancha que el piso, y el código postal angosto */
+.co-ship .co-address:not([hidden]) { display: grid; gap: 10px; }
+.co-ship .co-address .co-note { margin: 0; color: var(--co-muted); font-size: 13px; }
+.co-row-calle { grid-template-columns: 1.6fr 1fr; }
+@media (max-width: 380px) { .co-row-calle { grid-template-columns: 1fr; } }
+.co-cp { max-width: 200px; }
 .co-regalo { margin: 0; }
 
 /* ---------- Cupón y resumen ---------- */
