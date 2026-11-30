@@ -62,6 +62,31 @@
   // Para retirar: solo las sucursales donde se puede (30/11/2026: las de Tucumán)
   const branches = (STORE.branches || []).filter(b => b.retiro !== false).map((b, i) => ({ ...b, i }));
   const dondeRetiro = [...new Set(branches.map(b => b.province).filter(Boolean))].join(' y ');
+  // 30/11/2026: al elegir retiro, cada sucursal con su foto, la dirección, los horarios y el teléfono (si están
+  // cargados en /admin → Sucursales) y el link para llegar
+  const calleDe = b => {
+    // (sin el código postal: "T4000 San Miguel de Tucumán" → "San Miguel de Tucumán")
+    const partes = String(b.address || '').replace(/\b[A-Z]\d{4}[A-Z]{0,3}\s*/g, '').split(',').map(x => x.trim()).filter(Boolean);
+    if (partes.length > 1 && b.province && partes[partes.length - 1] === b.province) partes.pop();
+    return partes.join(', ');
+  };
+  const mapaDe = b => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(b.address || '').includes(b.province || '-') ? b.address : [b.address, b.name, b.province].filter(Boolean).join(', '))}`;
+  const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+  const sucursalesHTML = () => `
+              <div class="co-branch" role="radiogroup" aria-label="Sucursal donde retirás" hidden>
+                <p class="co-branch-t">¿En qué sucursal lo retirás?</p>
+                ${branches.map((b, i) => {
+                  const foto = (b.photos && b.photos[0]) || b.photo;
+                  return `<label class="co-suc">
+                    <input type="radio" name="branch" value="${esc(b.id)}"${i ? '' : ' checked'}>
+                    ${foto ? `<img class="co-suc-foto" src="${esc(foto)}" alt="" loading="lazy">` : `<span class="co-suc-foto co-suc-ico">${PIN}</span>`}
+                    <span class="co-suc-info"><b>${esc(b.name)}</b><small>${esc(calleDe(b) || b.province || '')}</small>
+                      ${b.hours ? `<small>Horario: ${esc(b.hours)}</small>` : ''}${b.phone ? `<small>Teléfono: ${esc(b.phone)}</small>` : ''}
+                      ${b.address && !/a confirmar/i.test(b.address) ? `<a href="${esc(mapaDe(b))}" target="_blank" rel="noopener">${PIN}Cómo llegar</a>` : ''}</span>
+                  </label>`;
+                }).join('')}
+                <p class="co-note">Retirás sin cargo. Te avisamos por mail y WhatsApp cuando esté listo; llevá tu DNI y el código de la compra.</p>
+              </div>`;
 
   let root = null;
   let lines = [];      // [{ p, n }]: el carrito, o un solo producto
@@ -133,8 +158,7 @@
             <fieldset class="co-fields co-ship">
               <legend>Entrega</legend>
               <div class="co-options" role="radiogroup" aria-label="Forma de entrega"></div>
-              <label class="co-field co-branch" hidden><span>Sucursal</span>
-                <select name="branch">${branches.map(b => `<option value="${esc(b.id)}">${esc(b.name)}${b.province ? ` (${esc(b.province)})` : ''}</option>`).join('')}</select></label>
+              ${sucursalesHTML()}
               <div class="co-address" hidden>
                 <p class="co-note">¿A dónde te lo mandamos? Después de la compra te escribimos por WhatsApp para coordinar la empresa y el costo del envío, que se paga aparte.</p>
                 <div class="co-row co-row-calle">
@@ -165,8 +189,7 @@
                   <input name="cp" autocomplete="postal-code" maxlength="8" placeholder="4000" inputmode="text"></label>
               </div>
               <div class="co-options" role="radiogroup" aria-label="Forma de entrega"></div>
-              <label class="co-field co-branch" hidden><span>Sucursal</span>
-                <select name="branch">${branches.map(b => `<option value="${esc(b.id)}">${esc(b.name)}${b.province ? ` (${esc(b.province)})` : ''}</option>`).join('')}</select></label>
+              ${sucursalesHTML()}
               <div class="co-address" hidden>
                 <label class="co-field co-street"><span>Dirección</span>
                   <input name="address" autocomplete="street-address" maxlength="160" placeholder="Calle, número, piso"></label>
@@ -270,7 +293,7 @@
     const ship = selectedShip();
     const envio = Boolean(ship && ship.id !== 'retiro');
     const domicilio = envio && ship.id.endsWith('domicilio');
-    $('.co-branch').hidden = Boolean(envio) || branches.length < 2;
+    $('.co-branch').hidden = Boolean(envio) || !branches.length;
     $('.co-address').hidden = !envio;
     const form = $('.co-form');
     form.elements.city.required = envio;
