@@ -161,8 +161,12 @@ function normalizarSucursales(list) {
     let photos = items(b.photos, (u, k) => mediaUrl(u, `Sucursal ${name}: foto ${k + 1}`), 12).filter(Boolean);
     const sola = mediaUrl(b.photo, `Sucursal ${name}: foto del local`);
     if (!photos.length && sola && !Array.isArray(b.photos)) photos = [sola];
+    const province = txt(b.province, 40);
     return {
-      id, name, province: txt(b.province, 40), whatsapp: phone, address: txt(b.address, 150), photo: photos[0] || '', photos, on,
+      id, name, province, whatsapp: phone, address: txt(b.address, 150), photo: photos[0] || '', photos, on,
+      // 30/11/2026: si se puede retirar la compra en esa sucursal. Solo en las de Tucumán (las que no lo tienen
+      // cargado, según su provincia); se cambia en /admin → Sucursales.
+      retiro: b.retiro === undefined || b.retiro === null ? /tucum[aá]n/i.test(province) : Boolean(b.retiro),
       // 22/11/2026: horarios y teléfono fijo (se ven en el seguimiento, el comprobante y el mail de "listo para retirar")
       hours: txt(b.hours, 120), phone: txt(b.phone, 30),
     };
@@ -558,6 +562,23 @@ function migrarVentiladores3(s) {
   return { ...s, extras, categories, migraciones: [...hechas, 'ventiladores-v3'] };
 }
 
+// 30/11/2026: el retiro es solo en las sucursales de Tucumán. Los textos que decían "retirás en una sucursal"
+// (si siguen como venían) lo aclaran. Pasa una sola vez.
+function migrarRetiroTucuman(s) {
+  const hechas = Array.isArray(s.migraciones) ? s.migraciones : [];
+  if (hechas.includes('retiro-tucuman')) return s;
+  const CAMBIOS = {
+    'Vení a conocernos: te asesoramos, probás los productos y retirás tu compra sin cargo.':
+      'Vení a conocernos: te asesoramos y probás los productos. En las sucursales de Tucumán, además, retirás tu compra sin cargo.',
+    '¿Hacen envíos? | Sí, a todo el país. Después de tu compra te escribimos por WhatsApp para coordinar el envío y su costo. Y si estás cerca, retirás gratis en una sucursal.':
+      '¿Hacen envíos? | Sí, a todo el país. Después de tu compra te escribimos por WhatsApp para coordinar el envío y su costo. Y si estás en Tucumán, retirás gratis en una de nuestras sucursales.',
+  };
+  const cambiar = v => (Array.isArray(v) ? v.map(cambiar) : typeof v === 'string' && CAMBIOS[v] ? CAMBIOS[v] : v);
+  const story = s.story && typeof s.story === 'object' ? { ...s.story, branchesText: cambiar(s.story.branchesText) } : s.story;
+  const categories = Array.isArray(s.categories) ? s.categories.map(c => (c && typeof c === 'object' ? { ...c, faq: cambiar(c.faq) } : c)) : s.categories;
+  return { ...s, story, categories, migraciones: [...hechas, 'retiro-tucuman'] };
+}
+
 function migrarSinCelulares(s) {
   const t = s.texts || {};
   const viejo = {
@@ -601,7 +622,7 @@ function normalizar(s) {
   if (!s || typeof s !== 'object' || !s.store || typeof s.store !== 'object' || !Array.isArray(s.products)) {
     fallar('El contenido no tiene el formato esperado');
   }
-  s = migrarVentiladores3(migrarVersionFinal(migrarSoulFotos(migrarSinSocios(migrarSoul(migrarEnvioParejo(migrarSinCelulares(migrarVentiladores2(migrarVentiladores(migrar(s))))))))));
+  s = migrarRetiroTucuman(migrarVentiladores3(migrarVersionFinal(migrarSoulFotos(migrarSinSocios(migrarSoul(migrarEnvioParejo(migrarSinCelulares(migrarVentiladores2(migrarVentiladores(migrar(s)))))))))));
   const st = s.store;
   const logo = obj(st.financingLogo);
   const closing = st.closing && typeof st.closing === 'object' ? st.closing : null;
@@ -790,7 +811,7 @@ function publico() {
   const { closing, financingLogo, ...store } = site.store;
   store.closing = closing.show && closing.title ? { title: closing.title, text: closing.text } : null;
   store.financingLogo = financingLogo.color ? { color: financingLogo.color, icon: financingLogo.icon || financingLogo.color } : null;
-  store.branches = store.branches.map(b => ({ id: b.id, name: b.name, province: b.province, address: b.address, photo: b.photo || '', photos: b.photos || [], hours: b.hours || '', phone: b.phone || '' }));
+  store.branches = store.branches.map(b => ({ id: b.id, name: b.name, province: b.province, address: b.address, photo: b.photo || '', photos: b.photos || [], hours: b.hours || '', phone: b.phone || '', retiro: b.retiro }));
   // 27/11/2026: la parte del equipo se sacó de las páginas (nadie quiso poner la cara): no se publica.
   // (Los datos del equipo siguen guardados por si algún día vuelve.)
   const story = { ...site.story, team: [], teamTitle: '', teamText: '', founders: [], foundersText: '', foundersTitle: '' };

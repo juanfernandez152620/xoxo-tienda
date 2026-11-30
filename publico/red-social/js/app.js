@@ -1136,7 +1136,7 @@
     const off = FL ? FL.cfg.percent : 0;
     const cinta = [
       STORE.financing ? `${n} cuotas con débito` : '', MP_ON ? `12 cuotas${sinInteres} con crédito` : '', 'Envíos a todo el país',
-      `${((window.SITE && window.SITE.story) || {}).warrantyDays || 30} días de garantía`, 'Retiro gratis en sucursal',
+      `${((window.SITE && window.SITE.story) || {}).warrantyDays || 30} días de garantía`, (r => (r ? `Retiro gratis en ${r}` : 'Retiro gratis en sucursal'))([...new Set((STORE.branches || []).filter(b => b.retiro !== false).map(b => b.province).filter(Boolean))].join(' y ')),
     ].filter(Boolean).map(t => `<span>${esc(t)}</span><i>★</i>`).join('');
     const dest = S.destacados(c);
     const todos = V.byCat(c.id);

@@ -32,8 +32,12 @@ function precio(product, d) {
   const site = sitio.cargar();
   const tipo = String(d.tipo || d.type || 'retiro');
   if (tipo === 'retiro') {
-    if (!site.shipping.pickup) return { error: 'El retiro en sucursal no está disponible.' };
-    const suc = site.store.branches.find(b => b.id === d.sucursal) || site.store.branches.find(b => b.on) || site.store.branches[0];
+    // 30/11/2026: solo en las sucursales donde se puede retirar (las de Tucumán)
+    const conRetiro = site.store.branches.filter(b => b.retiro);
+    if (!site.shipping.pickup || !conRetiro.length) return { error: 'El retiro en sucursal no está disponible.' };
+    const elegida = d.sucursal ? site.store.branches.find(b => b.id === d.sucursal) : null;
+    if (elegida && !elegida.retiro) return { error: `En la sucursal ${elegida.name} no se puede retirar. Elegí una sucursal de Tucumán o el envío.` };
+    const suc = elegida || conRetiro.find(b => b.on) || conRetiro[0];
     return { ok: true, envio: { tipo, nombre: `Retiro en sucursal ${suc.name}`, sucursal: suc.id, costo: 0 } };
   }
   // 27/11/2026: sin la calculadora, el envío se coordina por WhatsApp después de la compra (se paga aparte)

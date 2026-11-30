@@ -59,7 +59,9 @@
   const ACTIVOS = Object.keys(METHODS).filter(k => !(window.TB_PAGOS && window.TB_PAGOS[k] === false));
   // Sin la calculadora: el envío se coordina por WhatsApp después de la compra (se pide solo provincia y localidad)
   const COORD = Boolean(SHIP && SHIP.modo === 'coordinar');
-  const branches = (STORE.branches || []).map((b, i) => ({ ...b, i }));
+  // Para retirar: solo las sucursales donde se puede (30/11/2026: las de Tucumán)
+  const branches = (STORE.branches || []).filter(b => b.retiro !== false).map((b, i) => ({ ...b, i }));
+  const dondeRetiro = [...new Set(branches.map(b => b.province).filter(Boolean))].join(' y ');
 
   let root = null;
   let lines = [];      // [{ p, n }]: el carrito, o un solo producto
@@ -245,7 +247,7 @@
     // Sin la calculadora (COORD): una sola opción de envío, que se coordina por WhatsApp y se paga aparte
     shipOptions = COORD ? [{ id: 'coordinar', nombre: 'Envío a todo el país', costo: 0, coordinar: true }]
       : prov && SHIP ? Envios.opciones(SHIP, prov.zona, peso(), subtotal()) : [];
-    const pickup = !SHIP || SHIP.pickup;
+    const pickup = (!SHIP || SHIP.pickup) && branches.length > 0;
     const opt = (value, title, price, note) => `
       <label class="co-opt">
         <input type="radio" name="delivery" value="${esc(value)}">
@@ -253,7 +255,8 @@
         <span class="co-opt-price">${price}</span>
       </label>`;
     $('.co-options').innerHTML = [
-      pickup ? opt('retiro', 'Retiro en sucursal', 'Gratis', branches.length > 1 ? `${branches.length} sucursales` : (branches[0] && branches[0].name) || '') : '',
+      pickup ? opt('retiro', dondeRetiro ? `Retiro en sucursal (${dondeRetiro})` : 'Retiro en sucursal', 'Gratis',
+        branches.length > 1 ? `Solo en nuestras ${branches.length} sucursales${dondeRetiro ? ` de ${dondeRetiro}` : ''}` : (branches[0] && branches[0].name) || '') : '',
       ...shipOptions.map(o => (o.coordinar ? opt(o.id, o.nombre, 'A coordinar', 'Lo coordinamos por WhatsApp después de la compra')
         : opt(o.id, o.nombre, o.costo ? money(o.costo) : 'Gratis', `Llega en ${Envios.diasTexto(o.dias)}`))),
       !prov && !COORD ? '<p class="co-ship-hint">Elegí tu provincia o escribí tu código postal para ver el envío con Andreani y Correo Argentino.</p>' : '',

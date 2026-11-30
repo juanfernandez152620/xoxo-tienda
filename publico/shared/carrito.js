@@ -19,6 +19,8 @@
   const V = () => window.Vidriera;
   const Flash = () => window.Flash || null;
   const KEY = 'xoxo:carrito';
+  // Dónde se puede retirar (30/11/2026: solo en las sucursales de Tucumán)
+  const RETIRO = [...new Set((STORE.branches || []).filter(b => b.retiro !== false).map(b => b.province).filter(Boolean))].join(' y ');
   const MAX = 10;
 
   const ICON = {
@@ -300,7 +302,7 @@
       <dl class="cart-sum">
         <div><dt>Productos</dt><dd>${money(t.subtotal)}</dd></div>
         ${t.descuento ? `<div class="cart-save"><dt>${t.regalo ? 'Regalo de bienvenida' : `Código ${esc(t.codigo.code)} (−${t.codigo.percent}%)`}</dt><dd>−${money(t.descuento)}</dd></div>` : ''}
-        <div><dt>Envío</dt><dd>${SITE.shipping && SITE.shipping.modo === 'coordinar' ? 'Retiro gratis o a coordinar' : 'Lo elegís al pagar'}</dd></div>
+        <div><dt>Envío</dt><dd>${SITE.shipping && SITE.shipping.modo === 'coordinar' ? `${RETIRO ? `Retiro gratis en ${esc(RETIRO)}` : 'Retiro gratis'} o a coordinar` : 'Lo elegís al pagar'}</dd></div>
         <div class="cart-total"><dt>Total</dt><dd>${money(t.total)}</dd></div>
       </dl>
       <button class="cart-pay" type="button" data-act="pagar"${ls.some(l => l.n > tope(l.p.id)) ? ' disabled title="Hay productos sin stock en el carrito"' : ''}>Pagar</button>

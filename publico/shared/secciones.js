@@ -35,8 +35,11 @@
   const FIN = STORE.financing || 'GO cuotas';
   const textoPago = () => (MP ? 'Pagás con Mercado Pago: tarjeta en cuotas, débito, dinero en cuenta o efectivo.'
     : `Pagás en cuotas con tu tarjeta de débito en ${FIN}, en su sitio seguro.`);
-  const textoEnvio = () => (COORD ? 'Retirás gratis en una de nuestras sucursales, o te lo mandamos a todo el país: el envío lo coordinamos por WhatsApp después de la compra.'
-    : 'Andreani o Correo Argentino a tu casa o a la sucursal, o retirás gratis en una de nuestras sucursales.');
+  // Dónde se puede retirar (30/11/2026: solo en las sucursales de Tucumán)
+  const RETIRO = [...new Set((STORE.branches || []).filter(b => b.retiro !== false).map(b => b.province).filter(Boolean))].join(' y ');
+  const enRetiro = RETIRO ? `en nuestras sucursales de ${RETIRO}` : 'en nuestras sucursales';
+  const textoEnvio = () => (COORD ? `Retirás gratis ${enRetiro}, o te lo mandamos a todo el país: el envío lo coordinamos por WhatsApp después de la compra.`
+    : `Andreani o Correo Argentino a tu casa o a la sucursal, o retirás gratis ${enRetiro}.`);
 
   const line = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const I = {
@@ -308,9 +311,9 @@
   function beneficiosInicio() {
     const fin = STORE.financing || 'GO cuotas';
     const list = [
-      MP ? [I.card, 'Hasta 12 cuotas', 'Con tarjeta de crédito en Mercado Pago.'] : [I.store, 'Retiro gratis', 'En cualquiera de nuestras sucursales.'],
+      MP ? [I.card, 'Hasta 12 cuotas', 'Con tarjeta de crédito en Mercado Pago.'] : [I.store, 'Retiro gratis', RETIRO ? `En nuestras sucursales de ${RETIRO}.` : 'En nuestras sucursales.'],
       [I.card, 'Cuotas con débito', `Con tu tarjeta de débito en ${fin}.`],
-      [I.truck, 'Envíos a todo el país', COORD ? 'Lo coordinamos por WhatsApp después de la compra.' : 'Andreani y Correo Argentino, o retiro gratis.'],
+      [I.truck, 'Envíos a todo el país', COORD ? 'Lo coordinamos por WhatsApp después de la compra.' : `Andreani y Correo Argentino, o retiro gratis${RETIRO ? ` en ${RETIRO}` : ''}.`],
       [I.shield, `${dias()} días de garantía`, 'En todos los productos.'],
     ];
     return `<section class="sx-benefits" aria-label="Por qué comprar en ${esc(STORE.name)}">${list.map(([i, t, x]) => `

@@ -32,6 +32,9 @@
   const MP = !(window.TB_PAGOS && window.TB_PAGOS.mercadopago === false);
   const COORD = Boolean(SHIP && SHIP.modo === 'coordinar');
   const FIN = STORE.financing || 'GO cuotas';
+  // Dónde se puede retirar (30/11/2026: solo en las sucursales de Tucumán)
+  const RETIRO = [...new Set((STORE.branches || []).filter(b => b.retiro !== false).map(b => b.province).filter(Boolean))].join(' y ');
+  const EN_RETIRO = RETIRO ? `en nuestras sucursales de ${RETIRO}` : 'en nuestras sucursales';
 
   const line = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const I = {
@@ -123,7 +126,7 @@
     if (!provs.length) return '';
     return `
       <section class="branches wrap" id="sucursales" data-scroll>
-        ${sectionHead('Sucursales', textoReal(STORY.branchesTitle, 'Nuestras sucursales'), textoReal(STORY.branchesText, 'Vení a vernos: te asesoramos y retirás tu compra gratis.'))}
+        ${sectionHead('Sucursales', textoReal(STORY.branchesTitle, 'Nuestras sucursales'), textoReal(STORY.branchesText, `Vení a vernos: te asesoramos y, ${EN_RETIRO}, retirás tu compra gratis.`))}
         <div class="route">
           <span class="route-line" aria-hidden="true"><i></i></span>
           ${provs.map(([prov, list], i) => `
@@ -158,8 +161,8 @@
     const pasos = [
       [I.card, 'Comprás online', MP ? 'Elegí tu producto y pagá con Mercado Pago: tarjeta en cuotas, débito, dinero en cuenta o efectivo.'
         : `Elegí tu producto y pagalo en cuotas con tu tarjeta de débito en ${FIN}, en su sitio seguro.`],
-      COORD ? [I.truck, 'Retiro o envío', 'Retirás gratis en una de nuestras sucursales, o te lo mandamos a todo el país: el envío lo coordinamos por WhatsApp después de la compra.']
-        : [I.truck, 'Elegís el envío', 'Andreani o Correo Argentino a tu casa o a la sucursal, o retirás gratis en una de nuestras sucursales.'],
+      COORD ? [I.truck, 'Retiro o envío', `Retirás gratis ${EN_RETIRO}, o te lo mandamos a todo el país: el envío lo coordinamos por WhatsApp después de la compra.`]
+        : [I.truck, 'Elegís el envío', `Andreani o Correo Argentino a tu casa o a la sucursal, o retirás gratis ${EN_RETIRO}.`],
       [I.mail, 'Te llega el mail', `Apenas se acredita el pago te escribimos desde ${emailTienda} con el detalle y el seguimiento.`],
     ];
     return `
@@ -198,7 +201,7 @@
         <div class="calc-copy" data-reveal>
           <p class="kicker">Envíos a todo el país</p>
           <h2 class="sec-title">Calculá tu envío</h2>
-          <p class="sec-text">Enviamos con <b>Andreani</b> y <b>Correo Argentino</b>, a domicilio o a sucursal. Si estás cerca, retirás gratis en cualquiera de nuestras sucursales.</p>
+          <p class="sec-text">Enviamos con <b>Andreani</b> y <b>Correo Argentino</b>, a domicilio o a sucursal. Si estás en ${esc(RETIRO || STORE.city)}, retirás gratis en nuestras sucursales.</p>
           <ul class="carriers"><li class="c-and">Andreani</li><li class="c-ca">Correo Argentino</li><li class="c-ret">Retiro gratis</li></ul>
         </div>
         <form class="calc-form" data-reveal novalidate>
@@ -273,7 +276,7 @@
       [I.shield, d ? `${d} días de garantía` : 'Garantía en todo'],
       [I.truck, COORD ? 'Envíos a todo el país' : 'Envíos con Andreani y Correo Argentino'],
       [I.card, MP ? 'Pagá con Mercado Pago' : `Cuotas con débito en ${FIN}`],
-      [I.store, 'Retiro gratis en sucursal'],
+      [I.store, RETIRO ? `Retiro gratis en ${RETIRO}` : 'Retiro gratis en sucursal'],
     ];
     const fila = items.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join('');
     return `<div class="ribbon" aria-label="Por qué comprar en XOXO"><div class="ribbon-track">${fila}${fila}</div></div>`;
@@ -502,8 +505,8 @@
       ],
       promesa: {
         ico: I.truck, titulo: 'Por eso enviamos a todo el país, y retirar es gratis',
-        texto: COORD ? 'Después de tu compra te escribimos por WhatsApp y <b>coordinamos el envío</b> a tu casa, estés donde estés. Y si estás cerca, lo retirás <b>sin cargo en cualquiera de nuestras sucursales</b>.'
-          : 'Con <b>Andreani</b> o <b>Correo Argentino</b>, a tu casa o a la sucursal del correo, con seguimiento. Y si estás cerca, lo retirás <b>sin cargo en cualquiera de nuestras sucursales</b>.',
+        texto: COORD ? `Después de tu compra te escribimos por WhatsApp y <b>coordinamos el envío</b> a tu casa, estés donde estés. Y si estás en ${esc(RETIRO || STORE.city)}, lo retirás <b>sin cargo en nuestras sucursales</b>.`
+          : `Con <b>Andreani</b> o <b>Correo Argentino</b>, a tu casa o a la sucursal del correo, con seguimiento. Y si estás en ${esc(RETIRO || STORE.city)}, lo retirás <b>sin cargo en nuestras sucursales</b>.`,
       },
       visual: fotos.length ? carrusel(fotos, 'las sucursales', true) : '',
     });

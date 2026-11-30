@@ -441,7 +441,8 @@
         <div class="row">${(b.photos || []).slice(0, 4).map(u => `<img class="mini-foto" src="${esc(media(u))}" alt="">`).join('')}
           <span class="muted">${(b.photos || []).length ? `${n((b.photos || []).length)} foto${(b.photos || []).length === 1 ? '' : 's'}` : 'Sin fotos todavía'}</span>
           <button class="btn small" type="button" data-tab="equipo">Cargar fotos en Equipo y locales</button></div></div>
-      <div class="row">${check('Recibe mensajes de WhatsApp', `${p}.on`)}${b.on && !wa ? '<span class="muted">(cuando le cargues el WhatsApp)</span>' : ''}<span class="spacer"></span>
+      <div class="row">${check('Recibe mensajes de WhatsApp', `${p}.on`)}${b.on && !wa ? '<span class="muted">(cuando le cargues el WhatsApp)</span>' : ''}
+        ${check('Se puede retirar la compra acá', `${p}.retiro`)}<span class="spacer"></span>
         ${len > 1 ? `<button class="btn small" type="button" data-act="del-branch" data-i="${i}">Quitar sucursal</button>` : ''}</div>
     </div>`;
   }
