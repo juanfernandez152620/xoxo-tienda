@@ -34,7 +34,13 @@ function estadoMedio(key) {
 }
 // Con al menos un medio activo, las páginas muestran "Comprar"; si no, solo WhatsApp
 const activo = () => Object.keys(METHODS).some(k => estadoMedio(k).enabled);
-const configPublica = () => ({ methods: Object.fromEntries(Object.keys(METHODS).map(k => [k, estadoMedio(k)])) });
+// Monto mínimo de cada medio (30/11/2026: GO cuotas no acepta compras de menos de $1.500) y la compra mínima de la
+// tienda: por debajo no se puede pagar con ninguno
+const MINIMO = { gocuotas: 1500 };
+const COMPRA_MINIMA = 100;
+const bajoMinimo = (metodo, monto) => Boolean(MINIMO[metodo] && monto < MINIMO[metodo]);
+const textoMinimo = metodo => `${METHODS[metodo].name} acepta compras desde ${money(MINIMO[metodo])}.`;
+const configPublica = () => ({ compraMinima: COMPRA_MINIMA, methods: Object.fromEntries(Object.keys(METHODS).map(k => [k, { ...estadoMedio(k), ...(MINIMO[k] ? { minimo: MINIMO[k] } : {}) }])) });
 
 const priceOf = p => p.price || p.cuotas[12] * 12;
 // El mismo nombre que arma shared/checkout.js: con él la página reconoce el producto al volver de pagar
@@ -466,6 +472,8 @@ async function pagarDeNuevo(o) {
   const metodo = medioParaPagar(o);
   const medio = METHODS[metodo] ? METHODS[metodo].name : metodo;
   const state = estadoMedio(metodo);
+  if (o.amount < COMPRA_MINIMA) return [409, { error: `La compra mínima es de ${money(COMPRA_MINIMA)}. Armá el pedido de nuevo desde la tienda.` }];
+  if (bajoMinimo(metodo, o.amount)) return [409, { error: `${textoMinimo(metodo)} Armá el pedido de nuevo desde la tienda y elegí otro medio.` }];
   if (!state.enabled) return [503, { error: `El pago con ${medio} no está disponible en este momento. Escribinos por WhatsApp y te ayudamos.` }];
   // Los productos con el precio del pedido (no el de hoy): el total tiene que dar lo mismo que cuando lo armó
   const items = Array.isArray(o.items) && o.items.length ? o.items : [{ id: o.product.id, name: o.product.name, n: 1, price: o.productAmount ?? o.amount }];
@@ -589,8 +597,12 @@ async function crear(body, extra = {}) {
     : propio ? { code: propio.code, percent: propio.percent, amount: deCodigo } : null;
   const coupon = !propio && flash.cuponValido(body.coupon, site.flash) ? flash.cupon() : '';
 
-  const id = crypto.randomBytes(5).toString('hex');
   const productAmount = subtotal - (discount ? discount.amount : 0);
+  if (productAmount + env.envio.costo < COMPRA_MINIMA) return [400, { error: `La compra mínima es de ${money(COMPRA_MINIMA)}.` }];
+  if (bajoMinimo(method, productAmount + env.envio.costo)) {
+    return [400, { error: `${textoMinimo(method)} ${estadoMedio('mercadopago').enabled ? 'Pagalo con Mercado Pago.' : 'Escribinos por WhatsApp y te ayudamos.'}` }];
+  }
+  const id = crypto.randomBytes(5).toString('hex');
   const nombres = lines.map(l => `${l.n > 1 ? `${l.n} × ` : ''}${fullName(l.p)}`);
   const order = {
     id,
@@ -772,5 +784,5 @@ module.exports = {
   estadoAdmin, probar, linkPrueba,
   METHODS, activo, configPublica, leerPedidos, crear, estado, avisoMercadoPago, avisoGoCuotas, demo, lineaArranque, consultarCodigo,
   PASOS, EMPRESAS, seguir, anotar, porRefYEmail, seguimientoPublico, consultarSeguimiento, buscarPedido: buscar,
-  pagarDeNuevo, pagarPorSeguimiento, bienvenidaPara, montoBienvenida, estadoMedio, revisarPendientes, ultimaRevision: () => ultimaRevision,
+  COMPRA_MINIMA, pagarDeNuevo, pagarPorSeguimiento, bienvenidaPara, montoBienvenida, estadoMedio, revisarPendientes, ultimaRevision: () => ultimaRevision,
 };

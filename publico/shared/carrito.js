@@ -19,6 +19,8 @@
   const V = () => window.Vidriera;
   const Flash = () => window.Flash || null;
   const KEY = 'xoxo:carrito';
+  // Compra mínima de la tienda (30/11/2026: $100; la pone el servidor en window.TB_PAGOS)
+  const MINIMA = (window.TB_PAGOS && window.TB_PAGOS.compraMinima) || 0;
   // Dónde se puede retirar (30/11/2026: solo en las sucursales de Tucumán)
   const RETIRO = [...new Set((STORE.branches || []).filter(b => b.retiro !== false).map(b => b.province).filter(Boolean))].join(' y ');
   const MAX = 10;
@@ -306,7 +308,8 @@
         <div><dt>Envío</dt><dd>${SITE.shipping && SITE.shipping.modo === 'coordinar' ? `${RETIRO ? `Retiro gratis en ${esc(RETIRO)}` : 'Retiro gratis'} o a coordinar` : 'Lo elegís al pagar'}</dd></div>
         <div class="cart-total"><dt>Total</dt><dd>${money(t.total)}</dd></div>
       </dl>
-      <button class="cart-pay" type="button" data-act="pagar"${ls.some(l => l.n > tope(l.p.id)) ? ' disabled title="Hay productos sin stock en el carrito"' : ''}>Pagar</button>
+      ${MINIMA && t.total < MINIMA ? `<p class="cart-code-msg bad">La compra mínima es de ${money(MINIMA)}.</p>` : ''}
+      <button class="cart-pay" type="button" data-act="pagar"${ls.some(l => l.n > tope(l.p.id)) ? ' disabled title="Hay productos sin stock en el carrito"' : MINIMA && t.total < MINIMA ? ` disabled title="La compra mínima es de ${money(MINIMA)}"` : ''}>Pagar</button>
       <button class="cart-more" type="button" data-act="cerrar">Seguir comprando</button>`;
   }
 

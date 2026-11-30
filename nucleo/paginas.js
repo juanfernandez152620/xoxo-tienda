@@ -55,7 +55,7 @@ function datos(pago, cat, diseno) {
   const d = sitio.publico();
   // Qué medios de pago se ven (27/11/2026: Mercado Pago apagado hasta tener su webhook): sin Mercado Pago, las
   // páginas no muestran las cuotas con crédito ni lo nombran
-  const medios = { mercadopago: pagos.estadoMedio('mercadopago').enabled, gocuotas: pagos.estadoMedio('gocuotas').enabled };
+  const medios = { mercadopago: pagos.estadoMedio('mercadopago').enabled, gocuotas: pagos.estadoMedio('gocuotas').enabled, compraMinima: pagos.COMPRA_MINIMA };
   // Cartel flotante de la promo (Black Week): solo en los diseños de la tienda, mientras esté vigente
   const promo = sitio.VARIANTS.includes(diseno) && d.site.promo;
   return `<script>window.TB_BASE = "";

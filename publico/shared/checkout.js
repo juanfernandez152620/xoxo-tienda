@@ -334,11 +334,45 @@
       row(ship ? esc(ship.coordinar ? 'Envío' : ship.nombre) : 'Envío', ship ? (shipCost ? money(shipCost) : ship.coordinar ? 'A coordinar' : 'Gratis') : 'Elegí la entrega'),
     ].join('');
     $('.co-total strong').textContent = money(price - desc + shipCost);
+    totalActual = price - desc + shipCost;
+    aplicarMinimos();
     // La invitación a crear la cuenta (sin sesión) o el aviso de que el regalo ya está aplicado
     const box = $('.co-regalo');
     const html = R ? R.html({ regalo, subtotal: price }) : '';
     box.innerHTML = html;
     box.hidden = !html;
+  }
+
+  // Monto mínimo de cada medio (30/11/2026: GO cuotas, desde $1.500; lo dice el servidor en /api/checkout/config).
+  // Por debajo, ese medio queda apagado con el aviso y, si estaba elegido, pasa al otro.
+  let cfgMedios = null;
+  let totalActual = 0;
+  // Y la compra mínima de la tienda ($100): por debajo, ningún medio y el aviso
+  const COMPRA_MINIMA = (window.TB_PAGOS && window.TB_PAGOS.compraMinima) || 0;
+  const bajoCompraMinima = () => Boolean(COMPRA_MINIMA && totalActual && totalActual < COMPRA_MINIMA);
+  function aplicarMinimos() {
+    if (!cfgMedios || !root) return;
+    let cambio = false;
+    const nada = bajoCompraMinima();
+    $$('.co-method').forEach(el => {
+      const st = cfgMedios.methods[el.dataset.method] || {};
+      const bajo = nada || Boolean(st.minimo && totalActual && totalActual < st.minimo);
+      const on = el.dataset.on === '1' && !bajo;
+      const input = el.querySelector('input');
+      if (input.disabled === on) cambio = true;
+      el.classList.toggle('off', !on);
+      input.disabled = !on;
+      const desc = el.querySelector('.co-mdesc');
+      if (bajo && el.dataset.on === '1') desc.textContent = `Disponible en compras desde ${money(nada ? COMPRA_MINIMA : st.minimo)}.`;
+      else if (desc.textContent.startsWith('Disponible en compras desde')) desc.textContent = METHODS[el.dataset.method].text(product);
+    });
+    const actual = $('input[name="method"]:checked');
+    if (!actual || actual.disabled) {
+      const libre = $$('.co-method input').find(i => !i.disabled);
+      if (libre) libre.checked = true;
+      cambio = true;
+    }
+    if (cambio) paintMethod();
   }
 
   function paintMethod() {
@@ -347,6 +381,14 @@
     if (m) plan = m.plan(product);
     const detail = planText();
     $('.co-cuota').textContent = detail;
+    // Debajo de la compra mínima no se puede pagar con ningún medio
+    if (bajoCompraMinima()) {
+      $('.co-cuota').textContent = `La compra mínima es de ${money(COMPRA_MINIMA)}.`;
+      $('.co-pay').textContent = `Compra mínima ${money(COMPRA_MINIMA)}`;
+      $('.co-pay').disabled = true;
+      $('.co-secure span').textContent = '';
+      return;
+    }
     $('.co-pay').textContent = m ? `Pagar con ${m.name}` : 'Elegí cómo pagar';
     $('.co-pay').disabled = !m;
     $('.co-secure span').textContent = m ? `Vas a terminar el pago en el sitio seguro de ${m.name}.` : '';
@@ -407,11 +449,13 @@
 
     // Medios activos según el servidor
     const cfg = await loadConfig();
+    cfgMedios = cfg;
     let first = null;
     $$('.co-method').forEach(el => {
       const state = cfg && cfg.methods[el.dataset.method];
       // GO cuotas, solo si todos los productos aceptan débito en cuotas (/admin → Otros productos → Cuotas)
       const on = Boolean(state && state.enabled) && !(el.dataset.method === 'gocuotas' && !product.cuotas && !cuotasPedido().debito);
+      el.dataset.on = on ? '1' : '';
       el.classList.toggle('off', !on);
       el.querySelector('input').disabled = !on;
       el.querySelector('.co-demo').hidden = !(state && state.demo);
@@ -424,6 +468,8 @@
     }
     const current = $('input[name="method"]:checked');
     if ((!current || current.disabled) && first) first.querySelector('input').checked = true;
+    // Al final: los mínimos de cada medio (si el elegido no llega, pasa al otro)
+    aplicarMinimos();
     paintMethod();
   }
 
