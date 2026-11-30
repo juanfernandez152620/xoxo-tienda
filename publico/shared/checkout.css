@@ -218,6 +218,12 @@ html.co-lock, html.co-lock body { overflow: hidden; }
 /* Dirección del envío a coordinar: la calle más ancha que el piso, y el código postal angosto */
 .co-ship .co-address:not([hidden]) { display: grid; gap: 10px; }
 .co-ship .co-address .co-note { margin: 0; color: var(--co-muted); font-size: 13px; }
+/* 30/11/2026: el aviso del envío a coordinar, bien a la vista */
+.co-aviso {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px;
+  background: #fff3c4; color: #7a4b00; box-shadow: inset 0 0 0 1.5px #f2c94c;
+  font-size: 14px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+}
 .co-row-calle { grid-template-columns: 1.6fr 1fr; }
 @media (max-width: 380px) { .co-row-calle { grid-template-columns: 1fr; } }
 .co-cp { max-width: 200px; }

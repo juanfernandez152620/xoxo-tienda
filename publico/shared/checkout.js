@@ -160,7 +160,8 @@
               <div class="co-options" role="radiogroup" aria-label="Forma de entrega"></div>
               ${sucursalesHTML()}
               <div class="co-address" hidden>
-                <p class="co-note">¿A dónde te lo mandamos? Después de la compra te escribimos por WhatsApp para coordinar la empresa y el costo del envío, que se paga aparte.</p>
+                <p class="co-aviso" role="note"><span aria-hidden="true">⚠️</span>El envío se paga aparte</p>
+                <p class="co-note">¿A dónde te lo mandamos? Después de la compra te escribimos por WhatsApp para coordinar la empresa y el costo del envío.</p>
                 <div class="co-row co-row-calle">
                   <label class="co-field"><span>Calle y número</span>
                     <input name="address" autocomplete="address-line1" maxlength="120" placeholder="Ej: San Martín 1234"></label>
