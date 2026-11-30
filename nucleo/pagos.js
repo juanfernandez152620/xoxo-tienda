@@ -525,9 +525,11 @@ function bienvenidaPara(c, buyer = null, site = sitio.cargar()) {
     || (o.buyer.dni && dnis.has(String(o.buyer.dni)))));
   return yaCompro ? null : b;
 }
-// Cuánto descuenta el regalo sobre un subtotal (0 si no llega a la compra mínima). Nunca deja el total en 0.
+// Cuánto descuenta el regalo sobre un subtotal (0 si no llega a la compra mínima). 30/11/2026: nunca deja a pagar
+// menos de $1.000 (un total de $1 trababa el pago en Mercado Pago); en una compra más chica no hay regalo.
+const PAGAR_MINIMO = 1000;
 const montoBienvenida = (b, subtotal) => (!b || subtotal < (b.minimo || 0) ? 0
-  : Math.max(0, Math.min(b.tipo === 'porcentaje' ? Math.round(subtotal * b.valor / 100) : b.valor, subtotal - 1)));
+  : Math.max(0, Math.min(b.tipo === 'porcentaje' ? Math.round(subtotal * b.valor / 100) : b.valor, subtotal - PAGAR_MINIMO)));
 
 // Para el carrito: /api/codigo { code } → { code, percent } (el pedido lo vuelve a revisar al crearse)
 function consultarCodigo(body) {

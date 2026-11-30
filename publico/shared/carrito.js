@@ -112,8 +112,9 @@
   const REGALO = SITE.bienvenida || null;
   const regaloTxt = (b = REGALO) => (!b ? '' : b.tipo === 'porcentaje' ? `${b.valor}% off` : `${money(b.valor)} off`);
   const regaloMio = () => (window.TB_CLIENTE && window.TB_CLIENTE.bienvenida) || null;
+  // (igual que el servidor: nunca deja a pagar menos de $1.000)
   const montoRegalo = (b, subtotal) => (!b || subtotal < (b.minimo || 0) ? 0
-    : Math.max(0, Math.min(b.tipo === 'porcentaje' ? Math.round(subtotal * b.valor / 100) : b.valor, subtotal - 1)));
+    : Math.max(0, Math.min(b.tipo === 'porcentaje' ? Math.round(subtotal * b.valor / 100) : b.valor, subtotal - 1000)));
 
   // Totales que ve la persona (el servidor los vuelve a calcular). Con código propio y regalo, va el que más descuenta.
   function totales(ls = lineas()) {
