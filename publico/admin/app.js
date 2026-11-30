@@ -1715,7 +1715,7 @@
           <ul class="order-items">${itemsDe(o).map(x => `<li><span>${x.n > 1 ? `${x.n} × ` : ''}${esc(x.name)}</span><b>${money(x.price * x.n)}</b></li>`).join('')}
             ${o.discount ? `<li class="save"><span>Código ${esc(o.discount.code)} (−${o.discount.percent}%)</span><b>−${money(o.discount.amount)}</b></li>` : ''}
             <li><span>${esc(o.envio ? o.envio.nombre : 'Entrega')}</span><b>${o.envio && o.envio.costo ? money(o.envio.costo) : 'Gratis'}</b></li></ul>
-          <p class="sub">${esc(METHOD_NAMES[o.method] || o.method)} · ${o.method === 'gocuotas' ? `${n(o.plan)} cuotas con débito` : o.gateway && o.gateway.installments ? `${n(o.gateway.installments)} ${o.gateway.installments === 1 ? 'pago' : 'cuotas'}` : `hasta ${n(o.credito || 12)} cuotas`}${o.coupon ? ` · cupón ${esc(o.coupon)}` : ''}${o.gateway && o.gateway.paymentId ? ` · operación ${esc(o.gateway.paymentId)}` : ''}</p>
+          <p class="sub">${esc(METHOD_NAMES[o.method] || o.method)} · ${o.method === 'gocuotas' ? `${n((o.gateway && o.gateway.installments) || o.plan)} ${((o.gateway && o.gateway.installments) || o.plan) === 1 ? 'pago' : 'cuotas'} con débito` : o.gateway && o.gateway.installments ? `${n(o.gateway.installments)} ${o.gateway.installments === 1 ? 'pago' : 'cuotas'}` : `hasta ${n(o.credito || 12)} cuotas`}${o.coupon ? ` · cupón ${esc(o.coupon)}` : ''}${o.gateway && o.gateway.paymentId ? ` · operación ${esc(o.gateway.paymentId)}` : ''}</p>
         </div>
         <div>
           <h3>Cliente</h3>

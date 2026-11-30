@@ -409,4 +409,9 @@ server.listen(PORT, HOST, () => {
   console.log(`  Panel: ${BASE_URL}/admin/`);
   ia.iniciar().catch(err => console.error('[ia]', err.message));
   if (!HTTPS) console.log('  Aviso: con BASE_URL sin https los avisos de pago (webhooks) no pueden llegar desde internet.\n');
+  // Revisión de los pedidos sin pagar cada 15 minutos (y una al minuto de arrancar): por si se perdió algún aviso
+  const revisar = () => pagos.revisarPendientes().catch(err => console.error('[revisión de pagos]', err.message));
+  setTimeout(revisar, 60e3);
+  setInterval(revisar, 15 * 60e3);
+  console.log('  Revisión de pagos pendientes: cada 15 minutos');
 });

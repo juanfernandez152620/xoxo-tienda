@@ -266,6 +266,57 @@ async function gcSincronizar(order, gcOrderId) {
   });
 }
 
+/* ---------- Revisión automática de los pedidos sin pagar (30/11/2026) ----------
+   Cada 15 minutos (servidor.js), los pedidos que siguen esperando el pago se consultan en su pasarela. Así, aunque
+   se pierda un aviso (el servidor estaba caído y el cliente no volvió a la tienda), el pedido queda al día solo:
+   pasa a Pagado y salen los mails. Solo los de los últimos 5 días (el efectivo puede tardar en acreditarse). */
+const REVISAR_DIAS = 5;
+async function mpBuscarPago(order) {
+  const q = new URLSearchParams({ external_reference: order.id, sort: 'date_created', criteria: 'desc' });
+  const res = await fetch(`https://api.mercadopago.com/v1/payments/search?${q}`, { headers: { Authorization: `Bearer ${MP_TOKEN}` } });
+  if (!res.ok) throw new ErrorPasarela('Mercado Pago', res.status, 'no se pudo buscar el pago');
+  const data = await res.json().catch(() => ({}));
+  const pagos = (Array.isArray(data.results) ? data.results : []).filter(p => p && p.external_reference === order.id);
+  return pagos.find(p => p.status === 'approved') || pagos[0] || null;
+}
+// GO cuotas busca la orden por nuestra referencia, dentro de un período de fechas (es obligatorio)
+const fechaGo = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+async function gcBuscarOrden(order) {
+  const q = new URLSearchParams({ delivered_start: fechaGo(Date.parse(order.createdAt) - 864e5), delivered_end: fechaGo(Date.now() + 864e5), order_reference_id: order.id });
+  const data = await gcPedir(`/orders?${q}`);
+  const lista = Array.isArray(data) ? data : Array.isArray(data.orders) ? data.orders : data && data.id ? [data] : [];
+  return lista.find(o => o && String(o.order_reference_id || '') === order.id) || null;
+}
+let revisando = false;
+let ultimaRevision = null;
+async function revisarPendientes() {
+  if (revisando) return;
+  revisando = true;
+  try {
+    const desde = Date.now() - REVISAR_DIAS * 864e5;
+    const lista = leerPedidos().filter(o => ['created', 'pending', 'rejected'].includes(o.status) && !(o.gateway && o.gateway.demo)
+      && !(o.seguimiento && o.seguimiento.estado === 'cancelado') && Date.parse(o.intentoAt || o.createdAt) > desde);
+    for (const o of lista) {
+      const g = o.gateway || {};
+      try {
+        if (o.method === 'mercadopago' && MP_TOKEN) {
+          const pay = await mpBuscarPago(o);
+          // Solo si cambió algo (así no se reescribe el pedido cada 15 minutos)
+          if (pay && (String(pay.id) !== String(g.paymentId || '') || pay.status !== g.gatewayStatus)) await mpSincronizar(o, pay.id);
+        } else if (o.method === 'gocuotas' && METHODS.gocuotas.live()) {
+          const go = await gcBuscarOrden(o);
+          if (go && go.id && (String(go.id) !== String(g.gcOrderId || '') || String(go.status || '').toLowerCase() !== g.gatewayStatus)) await gcSincronizar(o, go.id);
+        }
+      } catch (err) {
+        console.error(`[revisión de pagos] pedido ${o.ref}: ${err.message}`);
+      }
+    }
+    ultimaRevision = new Date().toISOString();
+  } finally {
+    revisando = false;
+  }
+}
+
 /* ---------- Pago simulado (modo demo, solo para los medios que todavía no tienen clave) ---------- */
 const demoCrear = order => ({ url: `${BASE_URL}/api/demo/pagar?pedido=${order.id}`, gateway: { demo: true } });
 
@@ -370,7 +421,8 @@ function seguimientoPublico(o) {
     total: o.amount,
     // (sin pagar todavía: el medio con el que se pagaría ahora, ver medioParaPagar)
     medio: (m => (METHODS[m] ? METHODS[m].name : m))(comoPagar(o) === 'si' ? medioParaPagar(o) : o.method),
-    cuotas: o.method === 'gocuotas' ? o.plan : (o.gateway && o.gateway.installments) || null,
+    // (las que eligió el cliente en la pasarela, si ya se saben; si no, las del plan)
+    cuotas: (o.gateway && o.gateway.installments) || (o.method === 'gocuotas' ? o.plan : null),
     sucursal: suc ? { name: suc.name, address: suc.address, hours: suc.hours || '' } : null,
     direccion: retiro ? '' : [d.address, d.city, o.envio.provincia || d.province, d.cp && `CP ${d.cp}`].filter(Boolean).join(', '),
     seguimiento: { estado: seg.estado || '', historial: (seg.historial || []).map(h => ({ paso: h.paso, at: h.at, empresa: h.empresa, numero: h.numero, motivo: h.motivo })), empresa: seg.empresa || '', numero: seg.numero || '' },
@@ -718,5 +770,5 @@ module.exports = {
   estadoAdmin, probar, linkPrueba,
   METHODS, activo, configPublica, leerPedidos, crear, estado, avisoMercadoPago, avisoGoCuotas, demo, lineaArranque, consultarCodigo,
   PASOS, EMPRESAS, seguir, anotar, porRefYEmail, seguimientoPublico, consultarSeguimiento, buscarPedido: buscar,
-  pagarDeNuevo, pagarPorSeguimiento, bienvenidaPara, montoBienvenida, estadoMedio,
+  pagarDeNuevo, pagarPorSeguimiento, bienvenidaPara, montoBienvenida, estadoMedio, revisarPendientes, ultimaRevision: () => ultimaRevision,
 };

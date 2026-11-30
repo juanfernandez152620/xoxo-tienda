@@ -289,7 +289,7 @@ function detalle(o) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="linea" style="border-top:1px solid #ebe5f7;border-bottom:1px solid #ebe5f7;margin:18px 0">
     ${(o.items || [{ name: o.product.name, n: 1, price: o.discount ? producto + o.discount.amount : producto }]).map(x => fila(esc(`${x.n > 1 ? `${x.n} × ` : ''}${x.name}`), money(x.price * x.n))).join('')}
     ${o.discount ? fila(`<span class="suave" style="color:#7a7194">${o.discount.bienvenida ? 'Regalo de bienvenida (primera compra)' : `Código ${esc(o.discount.code)} (${o.discount.percent}% off)`}</span>`, `<span style="color:#16a34a">−${money(o.discount.amount)}</span>`) : ''}
-    ${o.plan > 1 ? fila(`<span class="suave" style="color:#7a7194;font-size:13px">${o.plan} cuotas con ${esc(METODOS[o.method] || o.method)}</span>`, '') : ''}
+    ${(o.gateway && o.gateway.installments) || o.plan > 1 ? (n => fila(`<span class="suave" style="color:#7a7194;font-size:13px">${n === 1 ? '1 pago' : `${n} cuotas`} con ${esc(METODOS[o.method] || o.method)}</span>`, ''))((o.gateway && o.gateway.installments) || o.plan) : ''}
     ${o.coupon ? fila(`<span class="suave" style="color:#7a7194">Descuento flash (cupón ${esc(o.coupon)})</span>`, '<span style="color:#16a34a">aplicado</span>') : ''}
     ${fila(esc(envio.nombre), envio.costo ? money(envio.costo) : envio.tipo === 'coordinar' ? 'A coordinar' : 'Gratis')}
     ${fila('Total pagado', money(o.amount), true)}
