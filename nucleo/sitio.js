@@ -504,6 +504,60 @@ function migrarVersionFinal(s) {
   return { ...s, story, categories, store, texts: t, migraciones: [...hechas, 'version-final'] };
 }
 
+// 30/11/2026: los ventiladores que se venden ahora son 4: el turbo Kacemaster de 16" (el destacado, con su video),
+// el Bulltec 3 en 1 de 18" (con el video que tenía el Delhi), el turbo Kacemaster de 20" (con el video del turbo de
+// antes) y el de techo retráctil (sin la marca y con precio nuevo; fotos y video como estaban). El Delhi y el
+// Exahome eran de ejemplo: se sacan del todo. Pasa una sola vez: lo que se cambie después en /admin se respeta.
+const V = '/media/ventiladores';
+const VENTILADORES = [
+  {
+    id: 'ventilador-turbo-kacemaster-16', hidden: false, cat: 'ventilacion', group: 'Ventiladores de piso', brand: 'Kacemaster',
+    name: 'Ventilador turbo Kacemaster 16"', icon: 'ventilador-piso', weight: 4, price: 59999, listPrice: 0,
+    pitch: 'Turbo de 16" con comando arriba, 3 velocidades y oscilación vertical: compacto y con mucho aire.',
+    details: ['Comando superior', '3 velocidades', 'Oscilador vertical', 'Motor de cobre de bajo ruido', 'Potencia de 70 W', 'Color negro'],
+    gallery: [1, 2].map(n => `${V}/kacemaster-turbo-16/foto-${n}.webp`), video: `${V}/kacemaster-turbo-16/video.mp4`, credito: 12, debito: true,
+  },
+  {
+    id: 'ventilador-bulltec-3en1-18', hidden: false, cat: 'ventilacion', group: 'Ventiladores de pie', brand: 'Bulltec',
+    name: 'Ventilador 3 en 1 Bulltec 18"', icon: 'ventilador-pie', weight: 6, price: 68000, listPrice: 0,
+    pitch: '3 en 1: lo usás de pie, de piso o de mesa. Aspas de aluminio de 18" y 90 W para mucho aire.',
+    details: ['5 aspas de aluminio de 18" (45 cm)', '3 velocidades', 'Potencia de 90 W', 'Altura regulable hasta 1,50 m', 'Movimiento oscilante',
+      'Base de apoyo firme', 'Gran caudal de aire envolvente', '220 V · 50 Hz'],
+    gallery: [1, 2, 3].map(n => `${V}/bulltec-3en1-18/foto-${n}.webp`), video: `${V}/bulltec-3en1-18/video.mp4`, credito: 12, debito: true,
+  },
+  {
+    id: 'ventilador-turbo-kacemaster-20', hidden: false, cat: 'ventilacion', group: 'Ventiladores de piso', brand: 'Kacemaster',
+    name: 'Ventilador turbo Kacemaster 20"', icon: 'ventilador-piso', weight: 6, price: 69499, listPrice: 0,
+    pitch: 'Turbo de 20" con comando arriba, 3 velocidades y oscilación vertical: mucho aire para ambientes grandes.',
+    details: ['Comando superior', '3 velocidades', 'Oscilador vertical', 'Motor de cobre de bajo ruido', 'Potencia de 100 W', 'Color negro'],
+    gallery: [1, 2, 3, 4].map(n => `${V}/kacemaster-turbo-20/foto-${n}.webp`), video: `${V}/kacemaster-turbo-20/video.mp4`, credito: 12, debito: true,
+  },
+];
+const DE_EJEMPLO = ['ventilador-pie-delhi-18', 'ventilador-piso-exahome-turbo-20'];
+function migrarVentiladores3(s) {
+  const hechas = Array.isArray(s.migraciones) ? s.migraciones : [];
+  if (hechas.includes('ventiladores-v3')) return s;
+  const viejos = (Array.isArray(s.extras) ? s.extras : []).filter(p => !(p && DE_EJEMPLO.includes(p.id)));
+  const extras = viejos.map(p => (p && p.id === 'ventilador-techo-kanji' ? { ...p, brand: '', name: 'Ventilador de techo retráctil', price: 165999 } : p));
+  // Los nuevos van primero entre los ventiladores (el de 16" arriba de todo: es el destacado)
+  const ids = new Set(extras.map(p => p && p.id));
+  const i = extras.findIndex(p => p && p.cat === 'ventilacion');
+  extras.splice(i < 0 ? extras.length : i, 0, ...VENTILADORES.filter(p => !ids.has(p.id)));
+  // Los textos de la categoría que hablaban de los de antes (si nadie los cambió en /admin)
+  const reemplazos = {
+    'De pie | Para el living o el dormitorio: oscila, se regula la altura y refresca hasta 30 m².': 'De pie | El 3 en 1 se usa de pie, de piso o de mesa: oscila y se regula la altura hasta 1,50 m.',
+    'De piso | Turbo para ambientes grandes, locales o talleres: mueve mucho aire.': 'De piso | Turbo de 16" o de 20" para ambientes grandes, locales o talleres: mueve mucho aire.',
+    '¿Hacen ruido? | Los de torre y los de escritorio son los más silenciosos.': '¿Hacen ruido? | En la velocidad más baja son muy silenciosos. Si querés escucharlos antes, vení a una sucursal.',
+  };
+  const cambiar = v => (Array.isArray(v) ? v.map(x => reemplazos[x] || x) : v);
+  const categories = Array.isArray(s.categories) ? s.categories.map(c => (c && c.id === 'ventilacion' ? {
+    ...c, guide: cambiar(c.guide), faq: cambiar(c.faq),
+    // Destacados: el turbo de 16" primero
+    destacados: ['ventilador-turbo-kacemaster-16', 'ventilador-bulltec-3en1-18', 'ventilador-turbo-kacemaster-20'],
+  } : c)) : s.categories;
+  return { ...s, extras, categories, migraciones: [...hechas, 'ventiladores-v3'] };
+}
+
 function migrarSinCelulares(s) {
   const t = s.texts || {};
   const viejo = {
@@ -547,7 +601,7 @@ function normalizar(s) {
   if (!s || typeof s !== 'object' || !s.store || typeof s.store !== 'object' || !Array.isArray(s.products)) {
     fallar('El contenido no tiene el formato esperado');
   }
-  s = migrarVersionFinal(migrarSoulFotos(migrarSinSocios(migrarSoul(migrarEnvioParejo(migrarSinCelulares(migrarVentiladores2(migrarVentiladores(migrar(s)))))))));
+  s = migrarVentiladores3(migrarVersionFinal(migrarSoulFotos(migrarSinSocios(migrarSoul(migrarEnvioParejo(migrarSinCelulares(migrarVentiladores2(migrarVentiladores(migrar(s))))))))));
   const st = s.store;
   const logo = obj(st.financingLogo);
   const closing = st.closing && typeof st.closing === 'object' ? st.closing : null;

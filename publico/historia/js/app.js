@@ -299,10 +299,14 @@
      /admin → Historia sigue siendo de ejemplo (lorem ipsum, sin foto) no se muestra. */
   const CAPITULOS = {
     ventilacion: [
-      { id: 'ventilador-piso-exahome-turbo-20', ocasion: 'Para las fiestas', color: '#ec4899', titulo: 'Para la mesa larga de las fiestas',
-        historia: 'Nochebuena en el patio, el quincho lleno, la mesa larga. El Turbo de 20 pulgadas mueve mucho aire en ambientes grandes: lo inclinás hacia la mesa y el brindis sale fresco.' },
-      { id: 'ventilador-pie-delhi-18', ocasion: 'Para tu casa', color: '#63a3d1', titulo: 'Para el día a día en tu casa',
-        historia: 'Del living a la cocina y de la cocina al comedor: gira de lado a lado y refresca hasta 30 m². Lo subís para la mesa o lo bajás para el sillón.' },
+      // 30/11/2026: los ventiladores que se venden ahora. El turbo Kacemaster de 16" va primero: es el destacado,
+      // con su video de los tres tamaños
+      { id: 'ventilador-turbo-kacemaster-16', ocasion: 'Nuestro destacado', color: '#2b4966', titulo: 'El turbo que entra en cualquier lugar',
+        historia: 'Compacto, con motor de cobre de bajo ruido y 3 velocidades. Lo inclinás hacia donde lo necesitás y, para su tamaño, mueve un montón de aire: ideal para ambientes medianos.' },
+      { id: 'ventilador-bulltec-3en1-18', ocasion: 'Para tu casa', color: '#63a3d1', titulo: 'Uno solo, tres formas de usarlo',
+        historia: 'De pie en el living, de piso en el patio o de mesa en tu escritorio: lo armás como lo necesites. Con aspas de aluminio de 18" y 90 W, oscila y el aire llega a todos.' },
+      { id: 'ventilador-turbo-kacemaster-20', ocasion: 'Para las fiestas', color: '#ec4899', titulo: 'Para la mesa larga de las fiestas',
+        historia: 'Nochebuena en el patio, el quincho lleno, la mesa larga. El turbo de 20 pulgadas mueve mucho aire en ambientes grandes: lo inclinás hacia la mesa y el brindis sale fresco.' },
       { id: 'ventilador-techo-kanji', ocasion: 'Para tu pieza', color: '#8b5cf6', titulo: 'Para dormir fresco en tu pieza',
         historia: 'Lo manejás con el control desde la cama y el timer lo apaga cuando ya te dormiste. Al apagarlo, las aspas se esconden. Y en invierno, función reversa.' },
     ],
