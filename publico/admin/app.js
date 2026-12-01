@@ -31,7 +31,7 @@
   // Profesional salió de la prueba el 22/11/2026: sus números viejos quedan guardados, sin mostrarse
   const vName = id => (VARIANTS.find(v => v.id === id) || {}).name || id;
   const SPEC_ICONS = { pantalla: 'Pantalla', camara: 'Cámara', bateria: 'Batería', memoria: 'Memoria', ram: 'RAM', parlante: 'Parlante', update: 'Actualizaciones', carga: 'Carga rápida' };
-  const TYPE_NAMES = { visita: 'Visita', vista: 'Miró un producto', abrir: 'Abrió un producto', like: 'Me gusta', whatsapp: 'WhatsApp', checkout: 'Abrió el checkout' };
+  const TYPE_NAMES = { visita: 'Visita', vista: 'Miró un producto', abrir: 'Abrió un producto', like: 'Me gusta', whatsapp: 'WhatsApp', checkout: 'Abrió el checkout', carrito: 'Agregó al carrito' };
   const PLACE_NAMES = {
     tarjeta: 'Tarjeta del producto', producto: 'Página del producto', video: 'Modo video', encabezado: 'Botón de arriba',
     'boton-flotante': 'Botón flotante', pie: 'Pie de página', 'como-comprar': '"Cómo comprar"', aviso: 'Aviso del feed',
@@ -142,7 +142,7 @@
   }
 
   /* ---------- Vistas ---------- */
-  const VIEWS = { inicio: viewInicio, sucursales: viewSucursales, equipo: viewEquipo, paginas: viewPaginas, clientes: viewClientes, estadisticas: viewStats, ia: viewChat, pedidos: viewOrders, anuncio: viewAb, productos: viewProducts, accesorios: viewExtras, stock: viewStock, tienda: viewStore, registro: viewLog, copias: viewBackups, cuenta: viewAccount };
+  const VIEWS = { carritos: viewCarritos, inicio: viewInicio, sucursales: viewSucursales, equipo: viewEquipo, paginas: viewPaginas, clientes: viewClientes, estadisticas: viewStats, ia: viewChat, pedidos: viewOrders, anuncio: viewAb, productos: viewProducts, accesorios: viewExtras, stock: viewStock, tienda: viewStore, registro: viewLog, copias: viewBackups, cuenta: viewAccount };
   const loading = '<p class="muted">Cargando…</p>';
 
   function render() {
@@ -172,6 +172,7 @@
       if (tab === 'clientes') { S.clientes = await api('/clientes'); render(); }
       if (tab === 'stock' || tab === 'inicio') { S.stock = await api('/stock'); render(); }
       if (tab === 'registro') await loadLog();
+      if (tab === 'carritos') { S.carts = await api('/carritos'); render(); }
       if (tab === 'copias') { S.backups = await api('/backups'); render(); }
       if (tab === 'cuenta') { S.server = await api('/servidor'); render(); }
     } catch (err) { toast(err.message, true); }
@@ -1661,6 +1662,50 @@
       </section>`;
   }
 
+  /* ----- Carritos (01/12/2026): lo que la gente dejó en el carrito ----- */
+  const CARRITO_ESTADOS = {
+    abandonado: ['Abandonados', 'Abandonado', ' warn'], 'sin-pagar': ['Empezaron a pagar', 'Empezó a pagar, no terminó', ' warn'],
+    activo: ['Ahora', 'Armándolo ahora', ''], compro: ['Compraron', 'Compró', ' ok'], todos: ['Todos', '', ''],
+  };
+  // WhatsApp al cliente: número argentino sin 0 ni 15 → 549…
+  const waCliente = (tel, texto) => {
+    let d = String(tel || '').replace(/\D/g, '');
+    if (d.length === 10) d = `549${d}`;
+    return d.length >= 11 ? `https://wa.me/${d}?text=${encodeURIComponent(texto)}` : '';
+  };
+  function viewCarritos() {
+    const head = `<div class="page-head"><h1>Carritos</h1><button class="btn small" type="button" data-act="reload-carts">Actualizar</button></div>`;
+    if (!S.carts) return head + loading;
+    const lista = S.carts.carritos;
+    const f = S.cartFiltro || 'abandonado';
+    const cuenta = k => (k === 'todos' ? lista.length : lista.filter(c => c.estado === k).length);
+    const ver = f === 'todos' ? lista : lista.filter(c => c.estado === f);
+    const fila = c => {
+      const prods = c.items.map(it => `${it.n > 1 ? `${it.n} × ` : ''}${it.name}`).join(', ');
+      const k = c.contacto;
+      const wa = k && k.telefono ? waCliente(k.telefono, `¡Hola${k.nombre ? ` ${k.nombre.split(' ')[0]}` : ''}! Te escribimos de ${S.site.store.name}: vimos que dejaste ${prods} en el carrito. ¿Te ayudamos a terminar la compra?`) : '';
+      const [, etiqueta, cls] = CARRITO_ESTADOS[c.estado] || ['', c.estado, ''];
+      return `<tr>
+        <td>${when(c.actualizado)}<span class="sub">${c.v ? esc(vName(c.v)) : ''}${c.vacioEn && c.estado !== 'compro' ? ' · después lo vació' : ''}</span></td>
+        <td>${c.items.map(it => `<div>${it.n > 1 ? `${n(it.n)} × ` : ''}${esc(it.name)}</div>`).join('')}</td>
+        <td class="num">${money(c.total)}</td>
+        <td>${k ? `<b>${esc(k.nombre || '')}</b><span class="sub">${esc([k.email, k.telefono].filter(Boolean).join(' · '))}</span><span class="sub">${k.de === 'cuenta' ? 'De su cuenta' : 'Lo escribió al pagar'}</span>`
+          : '<span class="muted">Sin datos (no inició sesión ni empezó a pagar)</span>'}</td>
+        <td><span class="chip${cls}">${esc(etiqueta)}</span>${c.pedido ? `<span class="sub">Pedido #${esc(c.pedido.ref)} · ${money(c.pedido.amount)}</span>` : ''}</td>
+        <td>${wa ? `<a class="btn small" href="${esc(wa)}" target="_blank" rel="noopener">Escribirle</a>` : ''}</td>
+      </tr>`;
+    };
+    return `${head}
+      <p class="muted">Lo que cada visitante pone en su carrito. <b>Abandonado</b>: lo dejó hace más de ${n(S.carts.abandonadoMin)} minutos y no compró.
+        Los datos de la persona aparecen solo si tiene cuenta y la sesión iniciada, o si empezó a pagar. Se guardan los de los últimos 30 días.
+        Cada vez que alguien agrega un producto también queda en <button class="link" type="button" data-tab="registro">Registro</button>.</p>
+      <div class="row">${Object.entries(CARRITO_ESTADOS).map(([k, [l]]) => `<button class="btn small${f === k ? ' primary' : ''}" type="button" data-act="cart-filtro" data-f="${k}">${esc(l)} (${n(cuenta(k))})</button>`).join('')}</div>
+      <section class="card">
+        ${ver.length ? `<div class="table-wrap"><table><thead><tr><th>Última vez</th><th>Productos</th><th class="num">Total</th><th>Quién</th><th>Estado</th><th></th></tr></thead>
+          <tbody>${ver.map(fila).join('')}</tbody></table></div>` : '<p class="muted">No hay carritos en este grupo.</p>'}
+      </section>`;
+  }
+
   // Seguimiento de la entrega (22/11/2026): los pasos que tildan después del pago
   const PASOS = { preparando: 'Preparando', despachado: 'Despachado', listo: 'Listo para retirar', entregado: 'Entregado', cancelado: 'Cancelado' };
   const EMPRESAS = { andreani: 'Andreani', correo: 'Correo Argentino', otra: 'Otra' };
@@ -1783,6 +1828,7 @@
     if (e.tipo === 'vista') return `${e.s} s`;
     if (e.tipo === 'abrir') return OPEN_NAMES[e.como] || e.como || '';
     if (e.tipo === 'like') return e.on ? 'Le dio me gusta' : 'Lo sacó';
+    if (e.tipo === 'carrito') return `${e.n || 1} unidad${(e.n || 1) === 1 ? '' : 'es'}`;
     if (e.tipo === 'whatsapp') {
       const branch = (S.site.store.branches.find(b => b.id === e.suc) || {}).name || e.suc;
       return [PLACE_NAMES[e.donde] || e.donde, branch && `va a ${branch}`].filter(Boolean).join(' · ');
@@ -2190,6 +2236,9 @@
         if (r.ok) setTimeout(() => ACTIONS['reload-orders'](), 900);
       } catch (err) { msg.textContent = err.message; }
     },
+    // Carritos: filtrar por estado y volver a cargar
+    'cart-filtro'(el) { S.cartFiltro = el.dataset.f; render(); },
+    async 'reload-carts'() { S.carts = await api('/carritos'); render(); },
     'add-code'() {
       (S.draft.codes || (S.draft.codes = [])).push({ code: '', percent: 10, until: '', max: 0, on: true, note: '' });
       render();

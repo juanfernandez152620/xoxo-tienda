@@ -552,6 +552,7 @@
       // (el piso o depto va pegado a la dirección)
       delivery: { type: ship.id, address: [f.address.value.trim(), f.floor && f.floor.value.trim()].filter(Boolean).join(', '), city: f.city.value, province: f.province.value, cp: f.cp.value, branch: f.branch.value },
       coupon: own ? own.code : couponOk ? f.coupon.value.trim() : '',
+      vid: (() => { try { return localStorage.getItem('tb:vid') || ''; } catch { return ''; } })(),
     };
     store.set('cc:buyer', {
       name: f.name.value, email: f.email.value, phone: f.phone.value, dni: f.dni.value,

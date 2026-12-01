@@ -41,7 +41,20 @@
     try { v = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch {}
     return (Array.isArray(v) ? v : []).filter(x => x && CATALOGO[x.id]).map(x => ({ id: x.id, n: Math.min(MAX, Math.max(1, Math.floor(Number(x.n) || 1))) }));
   };
-  const guardar = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} pintarBoton(); if (abierto()) pintar(); };
+  const guardar = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} pintarBoton(); if (abierto()) pintar(); avisarServidor(); };
+  // 01/12/2026: el carrito también va al servidor (/admin → Carritos, para ver los abandonados). Solo los productos y
+  // el id del navegador; los datos de la persona, solo si tiene la sesión iniciada.
+  let avisoPendiente = null;
+  function avisarServidor() {
+    clearTimeout(avisoPendiente);
+    avisoPendiente = setTimeout(() => {
+      let vid = '';
+      try { vid = localStorage.getItem('tb:vid') || ''; } catch {}
+      if (!vid) return;
+      const body = JSON.stringify({ vid, v: window.TB_DISENO || '', items: leer() });
+      fetch('/api/carrito', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    }, 1200);
+  }
   const items = () => leer();
   const lineas = () => leer().map(x => ({ p: CATALOGO[x.id], n: x.n }));
   const contar = () => leer().reduce((s, x) => s + x.n, 0);
@@ -58,7 +71,7 @@
     const it = list.find(x => x.id === id);
     if (it) it.n = Math.min(tope(id), it.n + n); else list.push({ id, n: Math.min(tope(id), n) });
     guardar(list);
-    if (window.TB_TRACK) window.TB_TRACK('carrito', id);
+    if (window.TB_TRACK) window.TB_TRACK('carrito', id, { n });
   }
   function cambiar(id, n) {
     const list = leer().map(x => (x.id === id ? { ...x, n: Math.max(1, Math.min(MAX, tope(id) || 1, n)) } : x));
@@ -163,6 +176,8 @@
     cuenta.setAttribute('aria-label', 'Mi cuenta: ingresar o ver mis compras');
     cuenta.innerHTML = ICON.user;
     boton.before(cuenta);
+    // Si vuelve con productos en el carrito, se avisa (así queda al día y, si ya inició sesión, con su cuenta)
+    if (contar()) avisarServidor();
     fetch('/api/cuenta').then(r => (r.ok ? r.json() : null)).then(d => {
       if (!d || !d.cliente) return;
       cuenta.innerHTML = `<span class="cuenta-ini">${esc(d.cliente.nombre.trim().charAt(0).toUpperCase())}</span>`;

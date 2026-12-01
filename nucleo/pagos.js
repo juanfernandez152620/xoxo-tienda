@@ -621,6 +621,8 @@ async function crear(body, extra = {}) {
     envio: env.envio,
     ...(coupon ? { coupon } : {}),
     ...(extra.clienteId ? { clienteId: extra.clienteId } : {}),
+    // El navegador del que vino (el mismo id que el carrito y las estadísticas): /admin → Carritos los cruza
+    ...(typeof body.vid === 'string' && /^[a-z0-9]{6,40}$/i.test(body.vid) ? { vid: body.vid } : {}),
     buyer: check.buyer,
     delivery: d,
     status: 'created',

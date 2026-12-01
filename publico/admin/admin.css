@@ -347,6 +347,7 @@ legend { padding: 0; margin-bottom: 4px; font-weight: 700; font-size: 14px; }
 .order-total { margin-left: auto; font-size: 17px; }
 .chip.seg { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
 .chip.warn { background: color-mix(in srgb, #d97706 16%, transparent); color: #b45309; }
+.chip.ok { background: color-mix(in srgb, #16a34a 16%, transparent); color: #15803d; }
 .order-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 900px) { .order-grid { grid-template-columns: minmax(0, 1fr); } }
 .order h3 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

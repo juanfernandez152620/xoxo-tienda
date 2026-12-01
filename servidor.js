@@ -21,6 +21,7 @@ const sesion = require('./nucleo/sesion');
 const pagos = require('./nucleo/pagos');
 const comprobante = require('./nucleo/comprobante');
 const clientes = require('./nucleo/clientes');
+const carritos = require('./nucleo/carritos');
 const paginas = require('./nucleo/paginas');
 const admin = require('./nucleo/admin');
 const socio = require('./nucleo/socio');
@@ -349,6 +350,12 @@ const server = http.createServer(async (req, res) => {
       const buf = comprobante.comprobante(o);
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': buf.length, 'Content-Disposition': `inline; filename="comprobante-${o.ref}.pdf"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : buf);
+    }
+    // Carrito (01/12/2026): lo que tiene cada visitante, para /admin → Carritos
+    if (route === 'POST /api/carrito') {
+      if (limite('carrito', ipDe(req), 120, 600)) carritos.anotar(await leerJson(req, 4000).catch(() => ({})), clientes.sesion(req));
+      res.writeHead(204, { 'Cache-Control': 'no-store' });
+      return res.end();
     }
     if (route === 'POST /api/codigo') {
       if (!limite('codigo', ipDe(req), 20, 600)) return json(res, 429, { error: 'Demasiados intentos. Esperá unos minutos.' });

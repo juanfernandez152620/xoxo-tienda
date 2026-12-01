@@ -21,7 +21,8 @@ const REGISTRO = ruta('registro');
 const ESTADISTICAS = ruta('estadisticas.json');
 const COPIAS = ruta('backups', 'estadisticas');
 const { VARIANTS } = sitio;
-const TIPOS = ['visita', 'vista', 'abrir', 'like', 'whatsapp', 'checkout'];
+// 01/12/2026: 'carrito' = agregó un producto al carrito (se ve en /admin → Registro)
+const TIPOS = ['visita', 'vista', 'abrir', 'like', 'whatsapp', 'checkout', 'carrito'];
 const PLACES = ['tarjeta', 'producto', 'video', 'encabezado', 'boton-flotante', 'pie', 'como-comprar', 'aviso', 'sin-resultados', 'otro'];
 
 /* ---------- Eventos ---------- */
@@ -38,7 +39,7 @@ function limpiarEvento(b, ua) {
     const site = sitio.cargar();
     if ([...site.products, ...site.extras].some(p => p.id === b.id)) id = b.id;
   }
-  if (['vista', 'abrir', 'like', 'checkout'].includes(b.tipo) && !id) return null;
+  if (['vista', 'abrir', 'like', 'checkout', 'carrito'].includes(b.tipo) && !id) return null;
   const e = { t: ahoraIso(), tipo: b.tipo, v: b.v, id, vid, sid, src: limpio(b.src, /^[\w.-]{1,40}$/, 40) || 'otro' };
   if (b.tipo === 'visita') {
     e.ref = typeof b.ref === 'string' ? b.ref.slice(0, 300) : '';
@@ -50,6 +51,7 @@ function limpiarEvento(b, ua) {
   if (b.tipo === 'abrir') e.como = limpio(b.como, /^[a-z-]{1,20}$/, 20);
   if (b.tipo === 'like') e.on = b.on !== false;
   if (b.tipo === 'whatsapp') e.donde = PLACES.includes(b.donde) ? b.donde : 'otro';
+  if (b.tipo === 'carrito') e.n = Math.min(10, Math.max(1, Math.round(Number(b.n) || 1)));
   return e;
 }
 
@@ -133,6 +135,10 @@ function aplicar(s, ev, day) {
       sumar(c, 'checkouts');
       porProducto(s, id, v, 'checkouts');
       break;
+    case 'carrito':
+      sumar(c, 'carts');
+      porProducto(s, id, v, 'carts');
+      break;
     case 'whatsapp': {
       c.whatsapp++;
       d.whatsapp++;
@@ -153,7 +159,7 @@ function aplicar(s, ev, day) {
 
 function porProducto(s, id, v, key) {
   if (!id) return;
-  const p = ((s.products[id] = s.products[id] || {})[v] = s.products[id][v] || { views: 0, opens: 0, likes: 0, unlikes: 0, whatsapp: 0, checkouts: 0 });
+  const p = ((s.products[id] = s.products[id] || {})[v] = s.products[id][v] || { views: 0, opens: 0, likes: 0, unlikes: 0, whatsapp: 0, checkouts: 0, carts: 0 });
   sumar(p, key);
 }
 

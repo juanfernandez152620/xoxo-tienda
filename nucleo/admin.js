@@ -202,6 +202,10 @@ async function api(req, res, url, h) {
     case 'POST /stock/aviso':
       return h.json(200, stock.configurar(await h.leerJson(500)));
 
+    // 01/12/2026: los carritos de los visitantes, cruzados con los pedidos (abandonados, sin pagar, compraron)
+    case 'GET /carritos':
+      return h.json(200, { carritos: require('./carritos').lista(pagos.leerPedidos()), abandonadoMin: require('./carritos').ABANDONADO_MIN });
+
     case 'GET /clientes':
       return h.json(200, { clientes: require('./clientes').lista() });
 
