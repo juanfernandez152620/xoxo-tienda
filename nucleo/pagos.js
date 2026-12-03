@@ -354,7 +354,8 @@ function demoPagina(order) {
 const PASOS = { preparando: 'Preparando', despachado: 'Despachado', listo: 'Listo para retirar', entregado: 'Entregado', cancelado: 'Cancelado' };
 const EMPRESAS = { andreani: 'Andreani', correo: 'Correo Argentino', otra: 'Otra' };
 const corto = (v, max) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, max);
-function seguir(id, body = {}) {
+// por: quién tildó el paso, cuando lo hace un vendedor desde /administracion
+function seguir(id, body = {}, por = '') {
   const o = buscar(String(id || ''));
   if (!o) return [404, { error: 'No encontré ese pedido.' }];
   const seg = o.seguimiento || { estado: '', historial: [] };
@@ -374,7 +375,7 @@ function seguir(id, body = {}) {
     const retiro = !o.envio || o.envio.tipo === 'retiro';
     if (paso === 'listo' && !retiro) return [400, { error: 'Este pedido va por envío: marcalo como Despachado.' }];
     if (paso === 'despachado' && retiro) return [400, { error: 'Este pedido se retira en la sucursal: marcalo como Listo para retirar.' }];
-    const h = { paso, at: new Date().toISOString() };
+    const h = { paso, at: new Date().toISOString(), ...(por ? { por: corto(por, 60) } : {}) };
     if (paso === 'despachado') {
       h.empresa = EMPRESAS[body.empresa] ? body.empresa : (o.envio && o.envio.empresa) || 'otra';
       h.numero = corto(body.numero, 40);

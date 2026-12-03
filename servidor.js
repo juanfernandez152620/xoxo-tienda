@@ -24,6 +24,7 @@ const clientes = require('./nucleo/clientes');
 const carritos = require('./nucleo/carritos');
 const paginas = require('./nucleo/paginas');
 const admin = require('./nucleo/admin');
+const administracion = require('./nucleo/administracion');
 const socio = require('./nucleo/socio');
 const ia = require('./nucleo/ia');
 const envios = require('./nucleo/envios');
@@ -287,7 +288,9 @@ const server = http.createServer(async (req, res) => {
     const catPrincipal = get && p.match(CATEGORIA_PRINCIPAL);
     if (catPrincipal) return catPrincipal[2] ? html(res, 200, paginas.principal(catPrincipal[1])) : redirigir(res, `${p}/${url.search}`, 301);
     if (get && p === '/anuncio/') return html(res, 200, paginas.entrada(url, 'anuncio'), { 'Cache-Control': 'no-store' });
-    if (get && ['/anuncio', '/admin', ...sitio.VARIANTS.map(v => `/${v}`)].includes(p)) return redirigir(res, `${p}/${url.search}`, 301);
+    if (get && ['/anuncio', '/admin', '/administracion', ...sitio.VARIANTS.map(v => `/${v}`)].includes(p)) return redirigir(res, `${p}/${url.search}`, 301);
+    // Por si lo escriben sin la primera "i"
+    if (get && (p === '/adminstracion' || p === '/adminstracion/')) return redirigir(res, '/administracion/', 301);
     if (get && DISENOS[p]) {
       const out = paginas.diseno(DISENOS[p], url, sesion.esAdmin(req));
       return out.redirect ? redirigir(res, out.redirect) : html(res, 200, out.html);
@@ -301,6 +304,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (get && p === '/admin/') {
       return html(res, 200, paginas.admin(), { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+    // 03/12/2026: el panel de los vendedores (Inicio, Pedidos, Productos, Stock, Clientes, Cuenta y Usuarios)
+    if (get && p === '/administracion/') {
+      return html(res, 200, paginas.administracion(), { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+    if (p === '/administracion/api') {
+      return await administracion.api(req, res, url, {
+        json: (status, data) => json(res, status, data),
+        leerJson: limit => leerJson(req, limit),
+        leerCrudo: limit => leerCrudo(req, limit),
+        ip: ipDe(req),
+      });
     }
     if (p === '/admin/api') {
       return await admin.api(req, res, url, {
@@ -414,6 +429,7 @@ server.listen(PORT, HOST, () => {
   console.log(`  WhatsApp del socio: ${socio.configurado() ? 'conectado' : 'sin configurar'}`);
   console.log(`  ${correo.lineaArranque()}`);
   console.log(`  Panel: ${BASE_URL}/admin/`);
+  console.log(`  Vendedores: ${BASE_URL}/administracion/`);
   ia.iniciar().catch(err => console.error('[ia]', err.message));
   if (!HTTPS) console.log('  Aviso: con BASE_URL sin https los avisos de pago (webhooks) no pueden llegar desde internet.\n');
   // Revisión de los pedidos sin pagar cada 15 minutos (y una al minuto de arrancar): por si se perdió algún aviso

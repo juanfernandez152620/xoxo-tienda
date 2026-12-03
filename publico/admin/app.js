@@ -40,7 +40,13 @@
   const OPEN_NAMES = { producto: 'página del producto', video: 'modo video', descripcion: 'descripción', ficha: 'ficha del producto' };
   const METRICS = { visitors: 'Visitantes', whatsappVisitors: 'Escribieron por WhatsApp', visits: 'Visitas', whatsapp: 'Clicks en WhatsApp' };
 
+  // /administracion (03/12/2026): el mismo panel para los vendedores, con menos secciones
+  const VENDEDORES = window.TB_ROL === 'vendedor';
+  const SECCIONES_VENDEDOR = ['inicio', 'pedidos', 'accesorios', 'productos', 'stock', 'clientes', 'cuenta'];
+  const ROL_NOMBRES = { admin: 'Administrador', vendedor: 'Vendedor' };
+
   const S = {
+    yo: null, usuarios: null, editUsuario: null,
     site: null, draft: null, tab: 'inicio', stats: null, metric: 'visitors', prodSort: 'views', open: null,
     log: null, logQuery: { dia: '', tipo: '', q: '' }, backups: null, upload: null, server: null, exposed: null, reparto: null,
     chat: { list: null, estado: {}, draft: '', files: [], pending: [], uploading: 0, busy: false, rec: null },
@@ -71,6 +77,7 @@
     let data = null;
     try { data = JSON.parse(text); } catch { try { data = JSON.parse(text.slice(text.indexOf('{'))); } catch {} }
     if (res.status === 401 && path !== '/login') { showLogin(data && data.error); throw new Error((data && data.error) || 'Sin sesión'); }
+    if (res.status === 403 && data && data.cambiar) { showPrimera(); throw new Error(data.error); }
     if (!res.ok || !data) throw new Error((data && data.error) || `El servidor respondió con un error (${res.status}). Probá de nuevo.`);
     if (data.error) throw new Error(data.error);
     return data;
@@ -142,13 +149,17 @@
   }
 
   /* ---------- Vistas ---------- */
-  const VIEWS = { carritos: viewCarritos, inicio: viewInicio, sucursales: viewSucursales, equipo: viewEquipo, paginas: viewPaginas, clientes: viewClientes, estadisticas: viewStats, ia: viewChat, pedidos: viewOrders, anuncio: viewAb, productos: viewProducts, accesorios: viewExtras, stock: viewStock, tienda: viewStore, registro: viewLog, copias: viewBackups, cuenta: viewAccount };
+  const VIEWS = { carritos: viewCarritos, inicio: viewInicio, sucursales: viewSucursales, equipo: viewEquipo, paginas: viewPaginas, clientes: viewClientes, estadisticas: viewStats, ia: viewChat, pedidos: viewOrders, anuncio: viewAb, productos: viewProducts, accesorios: viewExtras, stock: viewStock, tienda: viewStore, registro: viewLog, copias: viewBackups, cuenta: viewAccount, usuarios: viewUsuarios };
+  const esAdminVentas = () => Boolean(S.yo && S.yo.rol === 'admin');
+  const permitida = tab => (VENDEDORES ? SECCIONES_VENDEDOR.includes(tab) || (tab === 'usuarios' && esAdminVentas()) : tab !== 'usuarios');
   const loading = '<p class="muted">Cargando…</p>';
 
   function render() {
     $$('#tabs [data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === S.tab ? 'page' : 'false'));
     const cel = $('#tab-celulares');
     if (cel && S.draft) cel.hidden = !S.draft.store.phones;
+    const tu = $('#tab-usuarios');
+    if (tu) tu.hidden = !esAdminVentas();
     const y = scrollY;
     $('#view').innerHTML = (S.exposed ? exposedNote() : '') + VIEWS[S.tab]();
     scrollTo(0, y);
@@ -157,7 +168,7 @@
   }
 
   async function go(tab) {
-    if (!VIEWS[tab]) tab = 'inicio';
+    if (!VIEWS[tab] || !permitida(tab)) tab = 'inicio';
     if (S.tab !== tab) { scrollTo(0, 0); S.open = null; }
     if (tab !== 'ia' && S.chat.rec) cancelRec();
     S.tab = tab;
@@ -175,6 +186,7 @@
       if (tab === 'carritos') { S.carts = await api('/carritos'); render(); }
       if (tab === 'copias') { S.backups = await api('/backups'); render(); }
       if (tab === 'cuenta') { S.server = await api('/servidor'); render(); }
+      if (tab === 'usuarios' || (tab === 'cuenta' && !VENDEDORES)) { S.usuarios = (await api('/usuarios')).usuarios; render(); }
     } catch (err) { toast(err.message, true); }
   }
 
@@ -645,13 +657,13 @@
         <button class="btn primary" type="button" data-act="add-extra">Agregar producto</button></div>
       <p class="muted">Ventiladores, creación de contenido, audio y todo lo que no es un celular. ${visible} visibles · ${list.length - visible} ocultos.
         Cada producto va en una de las 3 categorías. Los que dicen EJEMPLO están para ver el diseño: reemplazalos por los reales.</p>
-      <section class="card"><div class="card-head"><h2>Sección de la tienda</h2></div>
+      ${VENDEDORES ? '' : `<section class="card"><div class="card-head"><h2>Sección de la tienda</h2></div>
         <div class="grid-2">
           ${field('Título', 'store.extras.title')}
           ${field('Nombre corto', 'store.extras.short', { help: 'En el menú y en los círculos de Red social.' })}
           ${field('Texto chico arriba del título', 'store.extras.eyebrow')}
         </div>
-      </section>
+      </section>`}
       ${cuotasCard(list)}
       <div class="plist">${list.map((p, i) => extraRow(p, i, list.length)).join('')}</div>`;
   }
@@ -1393,7 +1405,7 @@
   // Mensajes nuevos y estado: cada 3 s con el chat abierto; si no, cada minuto para avisar en la pestaña
   let chatPolledAt = 0;
   setInterval(async () => {
-    if (document.hidden || $('#app').hidden || S.chat.busy) return;
+    if (VENDEDORES || document.hidden || $('#app').hidden || S.chat.busy) return;
     const onChat = S.tab === 'ia';
     if (!onChat && Date.now() - chatPolledAt < 60e3) return;
     chatPolledAt = Date.now();
@@ -1772,7 +1784,7 @@
         </div>
         <div>
           <h3>Historia</h3>
-          <ol class="order-steps">${pasos.map(h => `<li><b>${esc(h.paso === 'pagado' ? 'Pagado' : PASOS[h.paso] || h.paso)}</b> <span class="muted">${when(h.at)}</span>${h.numero ? `<span class="sub">${esc(EMPRESAS[h.empresa] || '')} ${esc(h.numero)}</span>` : ''}${h.motivo ? `<span class="sub">Motivo: ${esc(h.motivo)}</span>` : ''}</li>`).join('') || '<li class="muted">Todavía sin pagar</li>'}</ol>
+          <ol class="order-steps">${pasos.map(h => `<li><b>${esc(h.paso === 'pagado' ? 'Pagado' : PASOS[h.paso] || h.paso)}</b> <span class="muted">${when(h.at)}</span>${h.numero ? `<span class="sub">${esc(EMPRESAS[h.empresa] || '')} ${esc(h.numero)}</span>` : ''}${h.motivo ? `<span class="sub">Motivo: ${esc(h.motivo)}</span>` : ''}${h.por ? `<span class="sub">Por ${esc(h.por)}</span>` : ''}</li>`).join('') || '<li class="muted">Todavía sin pagar</li>'}</ol>
           <label class="field">Nota interna <textarea rows="2" maxlength="500" data-nota="${esc(o.id)}" placeholder="Solo la ven ustedes">${esc(o.nota || '')}</textarea></label>
         </div>
       </div>
@@ -1940,6 +1952,7 @@
   }
 
   function viewAccount() {
+    if (VENDEDORES) return cuentaVendedor();
     const sv = S.server;
     const yes = (ok, good, bad) => (ok ? good : `<b style="color:var(--bad)">${bad}</b>`);
     const rows = sv ? [
@@ -1968,10 +1981,88 @@
         <p class="muted">¿Te la olvidaste? En el servidor, abrí <code>datos/config.json</code>, escribí una nueva en <code>"clave"</code> y entrá con esa.</p>
       </section>
       ${sv && sv.socio && sv.socio.configurado ? partnerCard(sv.socio) : ''}
+      ${usuariosCard()}
       <section class="card">
         <div class="card-head"><h2>Servidor</h2></div>
         ${sv ? `<div class="table-wrap"><table><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>` : loading}
       </section>`;
+  }
+
+  // Cuenta de un vendedor: quién es y su contraseña
+  function cuentaVendedor() {
+    const y = S.yo || {};
+    return `
+      <div class="page-head"><h1>Cuenta</h1></div>
+      <section class="card"><div class="card-head"><h2>${esc(y.nombre || '')}</h2>
+        <p>Usuario: <b>${esc(y.usuario || '')}</b> · ${esc(ROL_NOMBRES[y.rol] || '')}</p></div></section>
+      <section class="card">
+        <div class="card-head"><h2>Cambiar la contraseña</h2><p>Al cambiarla se cierran las sesiones abiertas en otros dispositivos.</p></div>
+        <form id="pass-form" autocomplete="on" style="display:grid;gap:12px;max-width:420px">
+          <input type="text" name="username" value="${esc(y.usuario || '')}" autocomplete="username" hidden>
+          <label class="field">Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
+          <label class="field">Contraseña nueva<input type="password" name="nueva" autocomplete="new-password" minlength="8" required>
+            <small>8 caracteres o más.</small></label>
+          <label class="field">Repetí la contraseña nueva<input type="password" name="repetir" autocomplete="new-password" minlength="8" required></label>
+          <div class="row"><button class="btn primary" type="submit">Cambiar contraseña</button></div>
+        </form>
+        <p class="muted">¿Te la olvidaste? ${y.rol === 'admin' ? 'El dueño la puede ver en el panel completo (Cuenta).' : 'Pedísela al administrador: la ve en Usuarios.'}</p>
+      </section>`;
+  }
+
+  /* ----- Usuarios de /administracion: el administrador (acá) y el dueño (en /admin → Cuenta) ----- */
+  function viewUsuarios() {
+    return `<div class="page-head"><h1>Usuarios</h1></div>${usuariosCard()}`;
+  }
+  function usuariosCard() {
+    const L = S.usuarios;
+    const dueno = !VENDEDORES;
+    const yo = S.yo || {};
+    const ed = S.editUsuario === 'nuevo' ? {} : S.editUsuario ? (L || []).find(u => u.id === S.editUsuario) : null;
+    // El administrador maneja a los vendedores y a sí mismo; a otro administrador lo maneja el dueño
+    const puede = u => dueno || u.id === yo.id || u.rol === 'vendedor';
+    const head = `<div class="card-head"><h2>${dueno ? 'Usuarios de Administración (vendedores)' : 'Usuarios'}</h2>
+      <p>Entran en <b>xoxotecno.com.ar/administracion</b>. ${dueno ? 'Ven Inicio, Pedidos, Productos, Stock, Clientes y su Cuenta; el administrador además ve y maneja estos usuarios.' : 'Los vendedores ven Inicio, Pedidos, Productos, Stock, Clientes y su Cuenta.'}</p></div>`;
+    if (!L) return `<section class="card">${head}${loading}</section>`;
+    const filas = L.map(u => `<tr>
+      <td><b>${esc(u.nombre)}</b>${u.id === yo.id ? ' <span class="chip">Vos</span>' : ''}</td>
+      <td><code>${esc(u.usuario)}</code></td>
+      <td class="nowrap"><span class="clave-oculta" data-clave="${esc(u.clave)}">••••••••</span> <button class="btn small ghost" type="button" data-act="ver-clave">Ver</button></td>
+      <td>${esc(ROL_NOMBRES[u.rol] || u.rol)}${u.cambiar ? ' <span class="chip warn">Falta el primer ingreso</span>' : ''}</td>
+      <td>${u.ultimo ? esc(ago(u.ultimo)) : 'Nunca'}</td>
+      <td><div class="row">${puede(u) ? `<button class="btn small" type="button" data-act="usr-editar" data-id="${esc(u.id)}">Editar</button>` : ''}
+        ${puede(u) && u.id !== yo.id ? `<button class="btn small ghost" type="button" data-act="usr-borrar" data-id="${esc(u.id)}">Borrar</button>` : ''}</div></td></tr>`).join('');
+    const form = ed ? `<form id="usr-form" class="usr-form" autocomplete="off">
+        <h3>${ed.id ? `Editar a ${esc(ed.nombre)}` : dueno ? 'Nuevo usuario' : 'Nuevo vendedor'}</h3>
+        <input type="hidden" name="uid" value="${esc(ed.id || '')}">
+        <div class="grid-2">
+          <label class="field">Nombre<input name="nombre" value="${esc(ed.nombre || '')}" maxlength="60" required></label>
+          <label class="field">Usuario<input name="usuario" value="${esc(ed.usuario || '')}" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" required>
+            <small>Sin espacios ni acentos. Por ejemplo: juan o ventas.munecas</small></label>
+          <label class="field">Contraseña<input name="clave" type="text" autocomplete="off" spellcheck="false" minlength="8" ${ed.id ? 'placeholder="Dejala vacía para no cambiarla"' : 'required'}>
+            <small>8 caracteres o más.</small></label>
+          ${dueno ? `<label class="field">Tipo<select name="rol">${Object.entries(ROL_NOMBRES).map(([k, v]) => `<option value="${k}"${(ed.rol || 'vendedor') === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+            <small>El administrador además ve y maneja estos usuarios.</small></label>` : ''}
+        </div>
+        <div class="row"><button class="btn primary" type="submit">${ed.id ? 'Guardar cambios' : 'Crear usuario'}</button>
+          <button class="btn ghost" type="button" data-act="usr-cancelar">Cancelar</button></div>
+      </form>` : `<div class="row"><button class="btn primary small" type="button" data-act="usr-editar" data-id="nuevo">${dueno ? 'Agregar usuario' : 'Agregar vendedor'}</button></div>`;
+    return `<section class="card">${head}
+      ${L.length ? `<div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Contraseña</th><th>Tipo</th><th>Último ingreso</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="muted">Todavía no hay usuarios.</p>'}
+      ${form}</section>`;
+  }
+  async function guardarUsuario(e) {
+    e.preventDefault();
+    const { uid, ...datos } = Object.fromEntries(new FormData(e.target));
+    const body = { ...datos, id: uid };
+    try {
+      const r = await api('/usuarios', { method: 'POST', body });
+      S.usuarios = r.usuarios;
+      if (r.yo) S.yo = r.yo;
+      S.editUsuario = null;
+      pintarYo();
+      render();
+      toast(body.id ? 'Cambios guardados.' : 'Usuario creado: ya puede entrar en /administracion.');
+    } catch (err) { toast(err.message, true); }
   }
 
   /* ---------- Acciones ---------- */
@@ -2080,6 +2171,30 @@
   });
 
   const ACTIONS = {
+    'ver-clave'(el) {
+      const s = el.previousElementSibling;
+      const on = s.dataset.on === '1';
+      s.textContent = on ? '••••••••' : s.dataset.clave || '(no se puede leer)';
+      s.dataset.on = on ? '' : '1';
+      el.textContent = on ? 'Ver' : 'Ocultar';
+    },
+    'usr-editar'(el) {
+      S.editUsuario = el.dataset.id;
+      render();
+      const f = $('#usr-form');
+      if (f) { f.scrollIntoView({ block: 'center' }); f.elements.nombre.focus(); }
+    },
+    'usr-cancelar'() { S.editUsuario = null; render(); },
+    async 'usr-borrar'(el) {
+      const u = (S.usuarios || []).find(x => x.id === el.dataset.id);
+      if (!u || !confirm(`¿Borrar a ${u.nombre} (${u.usuario})? Ya no va a poder entrar.`)) return;
+      try {
+        S.usuarios = (await api('/usuarios/borrar', { method: 'POST', body: { id: u.id } })).usuarios;
+        if (S.editUsuario === u.id) S.editUsuario = null;
+        render();
+        toast('Usuario borrado.');
+      } catch (err) { toast(err.message, true); }
+    },
     'reload-stats': () => go('estadisticas'),
     'reload-orders': () => go('pedidos'),
     'reload-stock': () => go('stock'),
@@ -2396,9 +2511,13 @@
   }
 
   document.addEventListener('submit', e => {
-    if (e.target.id === 'pass-form') return changePassword(e);
-    if (e.target.id === 'chat-form') { e.preventDefault(); return sendChat(e.target); }
-    if (e.target.id !== 'log-form') return;
+    // getAttribute: un campo llamado "id" taparía form.id
+    const id = e.target.getAttribute('id');
+    if (id === 'pass-form') return changePassword(e);
+    if (id === 'usr-form') return guardarUsuario(e);
+    if (id === 'primera-form') return primeraVez(e);
+    if (id === 'chat-form') { e.preventDefault(); return sendChat(e.target); }
+    if (id !== 'log-form') return;
     e.preventDefault();
     const f = new FormData(e.target);
     S.logQuery = { dia: f.get('dia'), tipo: f.get('tipo'), q: String(f.get('q') || '').trim() };
@@ -2448,6 +2567,8 @@
 
   /* ---------- Ingreso ---------- */
   function showLogin(msg = '') {
+    const p = $('#primera');
+    if (p) p.hidden = true;
     $('#app').hidden = true;
     $('#savebar').hidden = true;
     $('#login').hidden = false;
@@ -2456,7 +2577,42 @@
     (user.value ? $('#login-form [name="password"]') : user).focus();
   }
 
+  // Administración: primer ingreso con la contraseña inicial → elegir usuario y contraseña
+  function showPrimera() {
+    const p = $('#primera');
+    if (!p) return;
+    $('#app').hidden = true;
+    $('#savebar').hidden = true;
+    $('#login').hidden = true;
+    p.hidden = false;
+    const f = $('#primera-form');
+    if (S.yo && !f.elements.nombre.value && S.yo.nombre !== 'Administrador') f.elements.nombre.value = S.yo.nombre;
+    f.elements.nombre.focus();
+  }
+  async function primeraVez(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const err = $('#primera-error');
+    err.textContent = '';
+    if (f.get('clave') !== f.get('repetir')) { err.textContent = 'Las dos contraseñas no coinciden.'; return; }
+    try {
+      const r = await api('/primera', { method: 'POST', body: { nombre: f.get('nombre'), usuario: f.get('usuario'), clave: f.get('clave') } });
+      e.target.reset();
+      await entrar(r);
+      toast('Listo: desde ahora entrás con tu usuario y contraseña nuevos.');
+    } catch (x) { err.textContent = x.message; }
+  }
+  const pintarYo = () => { const y = $('#yo'); if (y) y.textContent = S.yo ? S.yo.nombre : ''; };
+  async function entrar(data) {
+    S.yo = (data && data.yo) || null;
+    if (S.yo && S.yo.cambiar) return showPrimera();
+    await start();
+  }
+
   async function start() {
+    const p = $('#primera');
+    if (p) p.hidden = true;
+    pintarYo();
     // Si la sesión venció con cambios sin guardar, se conservan
     if (!isDirty()) {
       S.site = await api('/sitio');
@@ -2465,6 +2621,7 @@
     $('#login').hidden = true;
     $('#app').hidden = false;
     go(location.hash.slice(1) || S.tab);
+    if (VENDEDORES) return;
     if (S.tab !== 'ia') loadChat().then(updateBadge).catch(() => {});
     checkExposure();
   }
@@ -2474,9 +2631,9 @@
     const f = new FormData(e.target);
     $('#login-error').textContent = '';
     try {
-      await api('/login', { method: 'POST', body: { user: f.get('user'), password: f.get('password') } });
+      const r = await api('/login', { method: 'POST', body: { user: f.get('user'), password: f.get('password') } });
       e.target.password.value = '';
-      await start();
+      if (VENDEDORES) await entrar(r); else await start();
     } catch (err) {
       $('#login-error').textContent = err.message;
     }
@@ -2486,10 +2643,11 @@
     if (isDirty() && !confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
     await api('/logout', { method: 'POST' }).catch(() => {});
     S.site = S.draft = null;
+    S.yo = S.usuarios = S.editUsuario = null;
     showLogin('');
   });
 
   fetch(apiUrl('/sesion'), { credentials: 'same-origin' })
-    .then(r => (r.ok ? start() : showLogin()))
+    .then(async r => (!r.ok ? showLogin() : VENDEDORES ? entrar(await r.json()) : start()))
     .catch(() => showLogin('No se pudo conectar con el servidor.'));
 })();

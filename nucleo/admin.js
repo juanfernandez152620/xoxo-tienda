@@ -16,6 +16,7 @@ const chat = require('./chat');
 const ia = require('./ia');
 const correo = require('./correo');
 const stock = require('./stock');
+const vendedores = require('./vendedores');
 
 const SUBIDAS = path.join(DATOS, 'subidas');
 const MAX_FOTO = 8 * 1048576;
@@ -50,21 +51,21 @@ function copiasInfo(dir) {
   });
 }
 
+// Cambios solo desde el propio panel: el navegador manda Origin y el panel agrega X-TB
+function mismoOrigen(req) {
+  const origin = req.headers.origin || '';
+  let host = req.headers.host || '';
+  if (origin) { try { host = new URL(origin).host; } catch { host = ''; } }
+  return host.toLowerCase() === String(req.headers.host || '').toLowerCase() && req.headers['x-tb'] === '1';
+}
+
 // h: { json, leerJson, leerCrudo, ip }
 async function api(req, res, url, h) {
   const method = req.method;
   const ruta = `${method} ${url.searchParams.get('r') || ''}`;
   res.setHeader('X-Robots-Tag', 'noindex');
 
-  if (method !== 'GET') {
-    // Cambios solo desde el propio panel: el navegador manda Origin y el panel agrega X-TB
-    const origin = req.headers.origin || '';
-    let host = req.headers.host || '';
-    if (origin) { try { host = new URL(origin).host; } catch { host = ''; } }
-    if (host.toLowerCase() !== String(req.headers.host || '').toLowerCase() || req.headers['x-tb'] !== '1') {
-      return h.json(403, { error: 'Origen no permitido' });
-    }
-  }
+  if (method !== 'GET' && !mismoOrigen(req)) return h.json(403, { error: 'Origen no permitido' });
 
   if (ruta === 'POST /login') {
     const ip = h.ip;
@@ -84,7 +85,11 @@ async function api(req, res, url, h) {
   }
   if (!sesion.esAdmin(req)) return h.json(401, { error: 'Tu sesión venció. Volvé a ingresar.' });
   sesion.estirar(req, res);
+  return atender(ruta, req, res, url, h);
+}
 
+// Lo que hace cada ruta, ya con la sesión revisada. /administracion usa algunas de estas (h.por: quién lo hizo)
+async function atender(ruta, req, res, url, h) {
   switch (ruta) {
     case 'POST /logout':
       sesion.cerrar(res);
@@ -177,7 +182,8 @@ async function api(req, res, url, h) {
 
     // Seguimiento de un pedido: { id, paso: preparando | despachado | listo | entregado | cancelado | deshacer }
     case 'POST /pedidos/seguir': {
-      const [status, data] = pagos.seguir(...(b => [b.id, b])(await h.leerJson(4000)));
+      const body = await h.leerJson(4000);
+      const [status, data] = pagos.seguir(body.id, body, h.por);
       return h.json(status, data);
     }
     case 'POST /pedidos/nota': {
@@ -205,6 +211,16 @@ async function api(req, res, url, h) {
     // 01/12/2026: los carritos de los visitantes, cruzados con los pedidos (abandonados, sin pagar, compraron)
     case 'GET /carritos':
       return h.json(200, { carritos: require('./carritos').lista(pagos.leerPedidos()), abandonadoMin: require('./carritos').ABANDONADO_MIN });
+
+    // 03/12/2026: los usuarios de /administracion (vendedores), con sus contraseñas a la vista
+    case 'GET /usuarios':
+      return h.json(200, { usuarios: vendedores.lista() });
+    case 'POST /usuarios':
+      vendedores.guardarUsuario(await h.leerJson(2000), 'dueno');
+      return h.json(200, { ok: true, usuarios: vendedores.lista() });
+    case 'POST /usuarios/borrar':
+      vendedores.borrar((await h.leerJson(500)).id, 'dueno');
+      return h.json(200, { ok: true, usuarios: vendedores.lista() });
 
     case 'GET /clientes':
       return h.json(200, { clientes: require('./clientes').lista() });
@@ -291,4 +307,4 @@ async function api(req, res, url, h) {
   }
 }
 
-module.exports = { api, SUBIDAS };
+module.exports = { api, atender, mismoOrigen, SUBIDAS, MAX_VIDEO };

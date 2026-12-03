@@ -158,9 +158,10 @@ function entrada(url, origen, cat = '') {
 }
 
 const admin = () => render('admin.html');
+const administracion = () => render('administracion.html');
 // Seguí tu compra (/seguimiento): código + email → estado, entrega y comprobante
 const seguimiento = () => render('seguimiento.html');
 // La cuenta del cliente (/cuenta): ingresar o registrarse, Mis compras y Mis datos
 const cuenta = () => render('cuenta.html');
 
-module.exports = { diseno, entrada, principal, admin, seguimiento, cuenta, esc };
+module.exports = { diseno, entrada, principal, admin, administracion, seguimiento, cuenta, esc };

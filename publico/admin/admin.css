@@ -391,3 +391,10 @@ button.link { padding: 0; border: 0; background: none; color: inherit; font: inh
   .persona-foto { grid-template-columns: 96px 1fr; align-items: center; }
   .persona-foto img, .persona-ph { width: 96px; height: 96px; grid-row: span 2; font-size: 34px; }
 }
+
+/* /administracion (03/12/2026): usuarios de los vendedores y primer ingreso */
+.usr-form { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ring); }
+.clave-oculta { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.nowrap { white-space: nowrap; }
+.login-help { font-size: 13px; margin: 0; }
+#yo { font-size: 13px; white-space: nowrap; }

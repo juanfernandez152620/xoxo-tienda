@@ -112,4 +112,4 @@ function cambiarClave(actual, nueva) {
   guardarConfig({ ...c, clave: '', claveCifrada: cifrar(nueva) });
 }
 
-module.exports = { CONFIG, config, cookies, esAdmin, abrir, cerrar, estirar, ingresar, cambiarClave };
+module.exports = { CONFIG, config, cookies, iguales, esAdmin, abrir, cerrar, estirar, ingresar, cambiarClave };
