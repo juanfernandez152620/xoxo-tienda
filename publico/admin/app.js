@@ -512,6 +512,13 @@
           <a class="btn" href="${esc(BASE)}/minimalista/?ver" target="_blank" rel="noopener">Ver Minimalista</a>
           <a class="btn" href="${esc(BASE)}/historia/?ver" target="_blank" rel="noopener">Ver Historia</a>
         </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Probar el anuncio en cada diseño</h2></div>
+        <p>Entrás como alguien que toca el anuncio: cae en una categoría al azar y la página baja sola a los productos.
+          Abre en otra pestaña, no cambia el diseño que ves vos normalmente y en el Registro queda como origen <code>prueba</code>.</p>
+        <div class="row">${VARIANTS.map(v => `<a class="btn primary" href="${esc(`${BASE}/anuncio/?probar=${v.id}&src=prueba`)}" target="_blank" rel="noopener">Probar en ${esc(v.name)}</a>`).join('')}</div>
+        ${Number(ab.weights['red-social']) === 0 ? '<p class="muted">Red social está en 0 %: al anuncio de verdad no le toca, pero igual la podés probar.</p>' : ''}
       </section>`;
   }
 
@@ -829,15 +836,16 @@
   function promoCard() {
     if (!S.draft.promo) S.draft.promo = { on: true, hasta: '', titulo: 'Black Week', texto: 'Promociones exclusivas por tiempo limitado', imagen: '/media/marca/mascota-black-week.webp' };
     return `<section class="card"><div class="card-head"><h2>Cartel de promo (flotante)</h2></div>
-      <p class="muted">La mascota que flota en una esquina de los 3 diseños, sin tocar el resto de la página. Al tocarla muestra la promo.
-        Se apaga sola después del día "Hasta".</p>
+      <p class="muted">La mascota que flota en una esquina de los 3 diseños, sin tocar el resto de la página. Al tocarla muestra la promo
+        (o lleva a crear la cuenta, si está tildado abajo). Se apaga sola después del día "Hasta" (vacío = sin fecha).
+        En el título y el texto, <b>{regalo}</b> se cambia por lo que da el regalo de bienvenida (por ejemplo $7.000).</p>
       <div class="grid-3">
         ${field('Título', 'promo.titulo')}
         ${field('Texto', 'promo.texto')}
         ${field('Hasta (inclusive)', 'promo.hasta', { type: 'date' })}
       </div>
       ${mediaField('Imagen de la burbuja (cuadrada)', 'promo.imagen')}
-      <div class="row">${check('Prendido', 'promo.on')}</div>
+      <div class="row">${check('Prendido', 'promo.on')}${check('Al tocarla, lleva a crear la cuenta (regalo de bienvenida)', 'promo.cuenta')}</div>
     </section>`;
   }
 

@@ -771,3 +771,10 @@ section { position: relative; }
 .suc-mini button[aria-pressed="true"] { border-color: var(--accent); }
 .suc-mini img { width: 52px; height: 40px; object-fit: cover; border-radius: 6px; }
 .prov li { align-content: start; }
+
+/* 04/12/2026: en el celular, el encabezado sin la barra de categorías (menos cargado). Para pasar de una
+   categoría a otra están las categorías de abajo de todo ("Seguí mirando") y el logo vuelve al inicio. */
+@media (max-width: 760px) {
+  .head .nav { display: none; }
+  .head { padding-bottom: 8px; }
+}

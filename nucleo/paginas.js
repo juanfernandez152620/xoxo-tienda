@@ -111,11 +111,18 @@ const principal = (cat = '') => render(`${sitio.PRINCIPAL}.html`, cat);
 
 // Entrada (/anuncio/ y /anuncio/<categoría>/): elige el diseño en el navegador, lo guarda en localStorage y
 // redirige. El mismo visitante ve siempre el mismo diseño, salvo que en /admin se cambie la ronda o el modo.
+// 04/12/2026: sin categoría, se sortea una de las que tienen productos; y la página baja sola a los productos
+// (tb:ir-productos, lo lee shared/secciones.js), salvo que el link sea de un producto (#x=, #p=, #v=)
 function entrada(url, origen, cat = '') {
   const site = sitio.cargar();
   const limpio = v => (typeof v === 'string' && /^[\w.-]{1,40}$/.test(v) ? v : '');
   const src = limpio(url.searchParams.get('src')) || limpio(url.searchParams.get('utm_source')) || origen;
-  const cfg = { mode: site.ab.mode, weights: site.ab.weights, round: site.ab.round, src, base: '', cat };
+  const cats = sitio.CATS.filter(id => site.extras.some(p => p.cat === id && !p.hidden));
+  // ?probar=<diseño> (/admin → Anuncio → Probar): entra como alguien del anuncio, pero en ese diseño y sin
+  // cambiar el que tiene guardado ese navegador
+  const probar = url.searchParams.get('probar');
+  const forzar = sitio.EN_PRUEBA.includes(probar) ? probar : '';
+  const cfg = { mode: site.ab.mode, weights: site.ab.weights, round: site.ab.round, src, base: '', cat, cats, forzar };
   const t = site.texts;
   return `<!doctype html>
 <html lang="es-AR">
@@ -135,7 +142,8 @@ function entrada(url, origen, cat = '') {
   try { a = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   var names = Object.keys(c.weights).filter(function (k) { return c.weights[k] > 0; });
   var allowed = c.mode === 'split' ? names : [c.mode];
-  if (!a || allowed.indexOf(a.v) < 0 || a.r !== c.round) {
+  if (c.forzar) a = { v: c.forzar };
+  else if (!a || allowed.indexOf(a.v) < 0 || a.r !== c.round) {
     var v = c.mode;
     if (c.mode === 'split') {
       // Sorteo según la parte de cada diseño
@@ -148,7 +156,9 @@ function entrada(url, origen, cat = '') {
     try { localStorage.setItem(key, JSON.stringify(a)); } catch (e) {}
   }
   try { sessionStorage.setItem('tb:entrada', JSON.stringify({ src: c.src, ref: document.referrer })); } catch (e) {}
-  location.replace(c.base + '/' + a.v + '/' + (c.cat ? c.cat + '/' : '') + location.hash);
+  var cat = c.cat || (c.cats.length ? c.cats[Math.floor(Math.random() * c.cats.length)] : '');
+  if (!/^#[pvx]=/.test(location.hash)) { try { sessionStorage.setItem('tb:ir-productos', '1'); } catch (e) {} }
+  location.replace(c.base + '/' + a.v + '/' + (cat ? cat + '/' : '') + location.hash);
 })(${js(cfg)});
 </script>
 </head>

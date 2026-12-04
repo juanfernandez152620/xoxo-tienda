@@ -956,6 +956,8 @@
     $('.suc-foto', box).src = t.dataset.sucFoto;
     $$('[data-suc-foto]', box).forEach(x => x.setAttribute('aria-pressed', String(x === t)));
   });
+  // 04/12/2026: quien viene del anuncio arranca en el primer producto (en Ventilación, el primer capítulo)
+  window.Secciones.irAProductos(['#cap-1', '#sx-videos', '#productos']);
   // Producto compartido (#x=…) lo abre la vidriera; el ancla (#envios) baja después de armar la página
   if (/^#[a-z-]+$/.test(location.hash)) {
     const el = document.getElementById(location.hash.slice(1));

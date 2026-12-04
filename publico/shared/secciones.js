@@ -440,5 +440,43 @@
     });
   }
 
-  window.Secciones = { destacados, tipo, nav, categoria, info, inicio, sucursales, hero, banner, videos, beneficios, productos, guia, pasos, garantia, calculadora, faq, otras, init, icon: k => I[k], catIcon, cats: CATS };
+  // 04/12/2026: quien entra por un anuncio va directo a los productos. No se saca nada de arriba: la página baja
+  // sola y, si le da curiosidad, sube. La marca la deja /anuncio (tb:ir-productos); un anuncio con el link directo
+  // a un diseño trae fbclid o utm de pago (eso baja una sola vez por pestaña). destinos: el primero que exista.
+  function irAProductos(destinos) {
+    let ir = false;
+    try {
+      ir = sessionStorage.getItem('tb:ir-productos') === '1';
+      sessionStorage.removeItem('tb:ir-productos');
+      const pago = /[?&](fbclid|gclid)=|[?&]utm_medium=(paid|cpc|ads?)(&|$)|[?&]utm_source=(fb|ig|facebook|instagram|meta)(&|$)/i.test(location.search);
+      const marca = `tb:bajo:${location.pathname}`;
+      if (!ir && pago && !sessionStorage.getItem(marca)) ir = true;
+      if (ir) sessionStorage.setItem(marca, '1');
+    } catch {}
+    if (!ir || /^#[pvx]=/.test(location.hash)) return false;
+    const el = destinos.map(s => document.querySelector(s)).find(x => x && x.getClientRects().length);
+    if (!el) return false;
+    // Lo que queda fijo arriba (barras y encabezado) no tiene que tapar el principio de los productos
+    const fijos = () => Math.max(0, ...$$('.fl-top, header, .head, .topbar, .site-head')
+      .filter(x => /sticky|fixed/.test(getComputedStyle(x).position) && x.getClientRects().length)
+      .map(x => x.getBoundingClientRect().bottom));
+    const bajar = () => {
+      const html = document.documentElement;
+      const antes = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - fijos() - 8));
+      html.style.scrollBehavior = antes;
+      // Lo que se acomoda con el scroll (la barra de "Comprar", la mascota) se entera enseguida
+      dispatchEvent(new Event('scroll'));
+    };
+    // Las fotos de arriba pueden terminar de cargar después y correr la página: se acomoda mientras no toque nada
+    let toco = false;
+    ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(t => addEventListener(t, () => { toco = true; }, { once: true, passive: true }));
+    requestAnimationFrame(bajar);
+    [250, 700, 1500, 3000].forEach(ms => setTimeout(() => { if (!toco) bajar(); }, ms));
+    addEventListener('load', () => { if (!toco) bajar(); }, { once: true });
+    return true;
+  }
+
+  window.Secciones = { destacados, tipo, nav, categoria, info, inicio, sucursales, hero, banner, videos, beneficios, productos, guia, pasos, garantia, calculadora, faq, otras, init, irAProductos, icon: k => I[k], catIcon, cats: CATS };
 })();

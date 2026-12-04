@@ -62,5 +62,15 @@
   .fl-code { padding: 2px 7px; }
 }
 
-/* La barra queda fija arriba de la pantalla; los encabezados de cada diseño van debajo con top: var(--fl-h) */
-.fl-bar { position: sticky; top: 0; z-index: 95; }
+/* 04/12/2026: "¡Hasta 6 cuotas con tarjeta de débito!", arriba de la barra del flash */
+.fl-cuotas {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 16px;
+  background: var(--fl-cuotas-bg, #10233a); color: var(--fl-cuotas-fg, #ffffff);
+  font: 600 13.5px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; letter-spacing: .01em;
+}
+.fl-cuotas b { font-weight: 800; }
+.fl-cuotas svg { flex: none; width: 17px; height: 17px; color: #fbbf24; }
+@media (max-width: 560px) { .fl-cuotas { gap: 6px; padding: 6px 12px; font-size: 13px; white-space: nowrap; } }
+
+/* Las barras quedan fijas arriba de la pantalla; los encabezados de cada diseño van debajo con top: var(--fl-h) */
+.fl-top { position: sticky; top: 0; z-index: 95; }

@@ -1101,4 +1101,6 @@
   } else {
     route();
   }
+  // 04/12/2026: quien viene del anuncio arranca en "Mirá cómo funcionan · Productos destacados"
+  window.Secciones.irAProductos(['#sx-videos', '#catalogo']);
 })();

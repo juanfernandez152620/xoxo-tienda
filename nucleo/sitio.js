@@ -293,6 +293,8 @@ function normalizarBienvenida(b) {
 
 // Cartel flotante de una promo pasajera (27/11/2026: Black Week con la mascota). Se ve hasta el día "hasta"
 // incluido (vacío = sin fecha) y no cambia nada de la página: va flotando en una esquina.
+// cuenta (04/12/2026): al tocarla lleva a crear la cuenta (el regalo de bienvenida). En el título y el texto,
+// {regalo} se cambia por lo que da el regalo ($7.000 o el porcentaje), como esté en el panel.
 function normalizarPromo(p) {
   p = obj(p);
   const hasta = String(p.hasta ?? '2026-12-04').trim();
@@ -303,6 +305,7 @@ function normalizarPromo(p) {
     titulo: txt(p.titulo ?? 'Black Week', 40),
     texto: txt(p.texto ?? 'Promociones exclusivas por tiempo limitado', 140),
     imagen: mediaUrl(p.imagen ?? '/media/marca/mascota-black-week.webp', 'Cartel de promo: imagen'),
+    cuenta: p.cuenta === true,
   };
 }
 
@@ -579,6 +582,19 @@ function migrarRetiroTucuman(s) {
   return { ...s, story, categories, migraciones: [...hechas, 'retiro-tucuman'] };
 }
 
+// 04/12/2026: terminó Black Week. La mascota pasa a ser la del regalo de bienvenida, sin fecha de fin: invita a
+// crear la cuenta y al tocarla lleva ahí. Pasa una sola vez.
+function migrarMascotaRegalo(s) {
+  const hechas = Array.isArray(s.migraciones) ? s.migraciones : [];
+  if (hechas.includes('mascota-regalo')) return s;
+  const promo = {
+    ...(s.promo && typeof s.promo === 'object' ? s.promo : {}),
+    on: true, hasta: '', cuenta: true, imagen: '/media/marca/mascota-regalo.webp',
+    titulo: '{regalo} de regalo', texto: 'Creá una cuenta y llevate {regalo} de regalo en tu primera compra',
+  };
+  return { ...s, promo, migraciones: [...hechas, 'mascota-regalo'] };
+}
+
 function migrarSinCelulares(s) {
   const t = s.texts || {};
   const viejo = {
@@ -622,7 +638,7 @@ function normalizar(s) {
   if (!s || typeof s !== 'object' || !s.store || typeof s.store !== 'object' || !Array.isArray(s.products)) {
     fallar('El contenido no tiene el formato esperado');
   }
-  s = migrarRetiroTucuman(migrarVentiladores3(migrarVersionFinal(migrarSoulFotos(migrarSinSocios(migrarSoul(migrarEnvioParejo(migrarSinCelulares(migrarVentiladores2(migrarVentiladores(migrar(s)))))))))));
+  s = migrarMascotaRegalo(migrarRetiroTucuman(migrarVentiladores3(migrarVersionFinal(migrarSoulFotos(migrarSinSocios(migrarSoul(migrarEnvioParejo(migrarSinCelulares(migrarVentiladores2(migrarVentiladores(migrar(s))))))))))));
   const st = s.store;
   const logo = obj(st.financingLogo);
   const closing = st.closing && typeof st.closing === 'object' ? st.closing : null;

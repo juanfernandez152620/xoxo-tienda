@@ -58,7 +58,15 @@
   // El cupón que el visitante tocó "Usar": el checkout lo completa solo
   const elegido = () => (activo() ? (store.get('xoxo:cupon') || '') : '');
 
-  let pill = null, bar = null, timer = 0;
+  let pill = null, bar = null, top = null, timer = 0;
+  // 04/12/2026: arriba de la barra del flash, siempre (aunque el flash esté apagado), lo más fuerte de la tienda:
+  // las cuotas con débito de GO cuotas (cuántas: /admin → Tienda y textos; si GO cuotas está apagado, no va)
+  const cuotasDebito = () => {
+    if (window.TB_PAGOS && window.TB_PAGOS.gocuotas === false) return 0;
+    const st = window.STORE || {};
+    return Number(st.extras && st.extras.cuotas) || 6;
+  };
+  const tarjeta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 4v8h18V9H3zm0-2h18V7H3v0zm2 6h6v2H5v-2z"/></svg>';
   const icono = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1z"/></svg>';
 
   function pintar() {
@@ -73,7 +81,7 @@
 
   // Alto de la barra fija: los encabezados de cada diseño se pegan justo debajo (var(--fl-h))
   function medir() {
-    const h = bar && !bar.hidden ? bar.offsetHeight : 0;
+    const h = top ? top.offsetHeight : 0;
     document.documentElement.style.setProperty('--fl-h', `${h}px`);
   }
 
@@ -101,20 +109,32 @@
 
   // Barra de arriba y contador flotante. opts.barra = false para no poner la barra (si el diseño la arma solo)
   function montar(opts = {}) {
-    if (!cfg.on || cfg.percent <= 0) {
+    const flash = cfg.on && cfg.percent > 0;
+    const code = cupon();
+    // Las dos barras van juntas en un bloque fijo arriba: primero las cuotas y abajo el flash
+    if (opts.barra !== false) {
+      top = document.createElement('div');
+      top.className = 'fl-top';
+      const n = cuotasDebito();
+      if (n > 1) top.insertAdjacentHTML('beforeend', `<div class="fl-cuotas">${tarjeta}<b>¡Hasta ${n} cuotas con tarjeta de débito!</b></div>`);
+      if (flash) {
+        bar = document.createElement('div');
+        bar.className = 'fl-bar';
+        bar.innerHTML = `
+          <span class="fl-bar-ico">${icono}</span>
+          <span class="fl-bar-txt"><b><span class="fl-long">Descuento flash </span>${cfg.percent}% OFF</b> con el cupón <button type="button" class="fl-code js-flash-copy" aria-label="Copiar el cupón ${code}">${code}</button></span>
+          <span class="fl-bar-time"><span class="fl-long">Termina en </span><b class="js-flash-reloj"></b></span>`;
+        top.append(bar);
+      }
+      if (top.children.length) {
+        (opts.dentro || document.body).prepend(top);
+        if ('ResizeObserver' in window) new ResizeObserver(medir).observe(top);
+      } else top = null;
+    }
+    if (!flash) {
       document.documentElement.classList.add('flash-off');
       medir();
       return;
-    }
-    const code = cupon();
-    if (opts.barra !== false) {
-      bar = document.createElement('div');
-      bar.className = 'fl-bar';
-      bar.innerHTML = `
-        <span class="fl-bar-ico">${icono}</span>
-        <span class="fl-bar-txt"><b><span class="fl-long">Descuento flash </span>${cfg.percent}% OFF</b> con el cupón <button type="button" class="fl-code js-flash-copy" aria-label="Copiar el cupón ${code}">${code}</button></span>
-        <span class="fl-bar-time"><span class="fl-long">Termina en </span><b class="js-flash-reloj"></b></span>`;
-      (opts.dentro || document.body).prepend(bar);
     }
     pill = document.createElement('button');
     pill.type = 'button';
@@ -125,7 +145,6 @@
     document.addEventListener('click', e => { if (e.target.closest('.js-flash-copy')) copiar(); });
     pintar();
     medir();
-    if (bar && 'ResizeObserver' in window) new ResizeObserver(medir).observe(bar);
     timer = setInterval(pintar, 1000);
   }
 

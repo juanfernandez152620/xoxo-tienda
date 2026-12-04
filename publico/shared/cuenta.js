@@ -16,6 +16,18 @@
   const REGALO = (window.SITE && window.SITE.bienvenida) || null;
   const regaloTxt = b => (!b ? '' : b.tipo === 'porcentaje' ? `${b.valor}% off` : `${money(b.valor)} off`);
   const tienda = () => document.querySelector('.sp-volver')?.getAttribute('href') || '/';
+  // 04/12/2026: si vino desde la mascota del regalo (shared/promo.js), al crear la cuenta o ingresar (también con
+  // Google) vuelve a los productos que estaba mirando, y la página baja directo a ellos
+  const tras = () => { try { return sessionStorage.getItem('xoxo:tras-cuenta') === '1'; } catch { return false; } };
+  function volverALosProductos(titulo) {
+    try { sessionStorage.removeItem('xoxo:tras-cuenta'); sessionStorage.setItem('tb:ir-productos', '1'); } catch {}
+    const r = estado.cliente && estado.cliente.bienvenida;
+    main.innerHTML = `<div class="sp-box cu-regalo"><p><b>${esc(titulo)}</b></p>
+      ${r ? `<p><b>🎁 Tenés ${esc(regaloTxt(r))} en tu primera compra.</b> Se aplica solo al pagar con tu sesión iniciada.</p>` : ''}
+      <p class="sp-muted">Te llevamos de vuelta a los productos…</p>
+      <a class="sp-btn" href="${esc(tienda())}">Ir ahora</a></div>`;
+    setTimeout(() => { location.href = tienda(); }, 2500);
+  }
   const regaloIngreso = () => (REGALO ? `<div class="sp-box cu-regalo"><p><b>🎁 Creá tu cuenta y obtené ${esc(regaloTxt(REGALO))} en tu primera compra</b></p>
     <p class="sp-muted">Creala antes de pagar${REGALO.minimo ? ` (en compras desde ${money(REGALO.minimo)})` : ''}. El descuento se aplica solo al pagar con tu sesión iniciada.</p></div>` : '');
   const regaloCuenta = c => (c && c.bienvenida ? `<div class="sp-box cu-regalo"><p><b>🎁 Tenés ${esc(regaloTxt(c.bienvenida))} en tu primera compra</b></p>
@@ -150,9 +162,14 @@
     const btn = f.querySelector('button[type="submit"]');
     btn.disabled = true;
     try {
-      if (f.dataset.form === 'ingresar') { estado.cliente = (await api('/ingresar', v)).cliente; return vistaCuenta(); }
+      if (f.dataset.form === 'ingresar') {
+        estado.cliente = (await api('/ingresar', v)).cliente;
+        if (tras()) return volverALosProductos('¡Listo, ya entraste a tu cuenta!');
+        return vistaCuenta();
+      }
       if (f.dataset.form === 'registro') {
         estado.cliente = (await api('/registro', v)).cliente;
+        if (tras()) return volverALosProductos('¡Listo, tu cuenta está creada!');
         decir(`¡Listo! Te mandamos un mail a ${estado.cliente.email} para confirmar tu email.`);
         return vistaCuenta();
       }
@@ -187,6 +204,8 @@
       history.replaceState(null, '', '/cuenta');
     }
     if (q.get('error')) history.replaceState(null, '', '/cuenta');
+    // Volvió de Google con la cuenta lista (o ya tenía la sesión iniciada)
+    if (estado.cliente && tras() && !q.get('clave') && !q.get('confirmar')) return volverALosProductos('¡Listo, ya entraste con tu cuenta!');
     return estado.cliente ? vistaCuenta() : vistaIngreso(q.get('modo') === 'registro' || q.has('registro') ? 'registro' : 'ingresar');
   })();
 })();
