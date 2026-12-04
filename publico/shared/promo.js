@@ -108,7 +108,7 @@
       estadoCuenta = ahora;
       const monto = `<strong>${esc(REGALO)}</strong>`;
       burbuja.innerHTML = ahora === 'sin' ? esc(P0.texto).replace(/\{regalo\}/g, monto)
-        : ahora === 'regalo' ? `¡Ya tenés ${monto} de regalo en tu primera compra!` : '';
+        : ahora === 'regalo' ? `¡Comprá ahora y llevate tu regalo de ${monto}!` : '';
       burbuja.hidden = !burbuja.innerHTML;
     };
     pintarCuenta();

@@ -1204,3 +1204,10 @@ img, svg, video { display: block; max-width: 100%; }
 }
 :root[data-theme="dark"] #cat-home .sx-hero-art::after { background-image: url('/media/marca/xoxo-isotipo-blanco.svg'); }
 @media (max-width: 760px) { #cat-home .sx-hero-art { max-width: 130px; } }
+
+/* 04/12/2026: en el celular, el encabezado sin la barra de categorías (menos cargado). Para pasar de una
+   categoría a otra están las categorías de abajo de todo y el logo vuelve al inicio. En la compu sigue. */
+@media (max-width: 899px) {
+  .head .nav { display: none; }
+  .head { padding-bottom: 10px; }
+}
