@@ -488,7 +488,7 @@
           const l = `${link}${c.id}/`;
           return `<div class="link-box"><code>${esc(l)}</code><button class="btn small" type="button" data-act="copy" data-text="${esc(l)}">Copiar</button></div>`;
         }).join('')}
-        <details class="links-producto">
+        <details class="links-producto" open>
           <summary><b>Un link por producto</b> (07/12/2026): una página con un solo producto, el video arriba de todo y 3 recomendados al final</summary>
           <p class="muted">Para un anuncio de un producto: la persona ve solo ese, sin menú ni otras categorías, con el diseño que le toca (Historia animada o Minimalista, según el reparto de arriba). "Ver" abre cada versión sin cambiar la tuya.</p>
           ${(S.draft.extras || []).filter(p => p.id && !p.hidden).map(p => {
@@ -691,6 +691,14 @@
       <div class="plist">${list.map((p, i) => extraRow(p, i, list.length)).join('')}</div>`;
   }
 
+  // 07/12/2026: la página del anuncio de cada producto (/anuncio/producto/<id>/), en sus dos versiones. Solo si el
+  // producto ya está guardado y visible (si no, esa página todavía no existe)
+  const linkProducto = (id, d) => `${BASE}/anuncio/producto/${encodeURIComponent(id)}/?src=prueba&diseno=${d}`;
+  const verPaginaHTML = p => (p.id && !p.hidden && S.site.extras.some(x => x.id === p.id && !x.hidden)
+    ? `<p class="ver-pagina">Página del anuncio:
+        <a href="${esc(linkProducto(p.id, 'historia'))}" target="_blank" rel="noopener">Historia</a> ·
+        <a href="${esc(linkProducto(p.id, 'minimalista'))}" target="_blank" rel="noopener">Minimalista</a></p>` : '');
+
   function extraRow(p, i, len) {
     const open = S.open === i;
     const at = `data-i="${i}" data-list="extras"`;
@@ -699,6 +707,7 @@
       <div>
         <p class="name"><span class="name-text">${esc(rowTitle(p))}</span> ${p.hidden ? '<span class="chip off">Oculto</span>' : ''}</p>
         <p class="meta">${esc(extraMeta(p))}</p>
+        ${verPaginaHTML(p)}
       </div>
       <div class="actions">
         <button class="icon-btn" type="button" data-act="move" ${at} data-d="-1"${i ? '' : ' disabled'} aria-label="Subir">↑</button>

@@ -404,3 +404,6 @@ button.link { padding: 0; border: 0; background: none; color: inherit; font: inh
 .links-producto summary { padding: 8px 0; cursor: pointer; }
 .links-producto .link-box { flex-wrap: wrap; }
 .links-producto .link-box > span { flex: 1 1 100%; font-weight: 600; }
+/* 07/12/2026: /admin → Productos, la página del anuncio de cada producto */
+.ver-pagina { margin: 4px 0 0; font-size: 13px; color: var(--muted, #56677f); }
+.ver-pagina a { font-weight: 700; }
