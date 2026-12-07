@@ -288,6 +288,14 @@ const server = http.createServer(async (req, res) => {
     const catPrincipal = get && p.match(CATEGORIA_PRINCIPAL);
     if (catPrincipal) return catPrincipal[2] ? html(res, 200, paginas.principal(catPrincipal[1])) : redirigir(res, `${p}/${url.search}`, 301);
     if (get && p === '/anuncio/') return html(res, 200, paginas.entrada(url, 'anuncio'), { 'Cache-Control': 'no-store' });
+    // 07/12/2026: anuncio de un solo producto
+    const prodAnuncio = get && p.match(/^\/anuncio\/producto(?:\/([a-z0-9-]{2,80}))?(\/?)$/);
+    if (prodAnuncio) {
+      if (!prodAnuncio[1]) return redirigir(res, `/anuncio/${url.search}`);
+      if (!prodAnuncio[2]) return redirigir(res, `${p}/${url.search}`, 301);
+      const out = paginas.productoAnuncio(prodAnuncio[1]);
+      return out ? html(res, 200, out) : redirigir(res, `/anuncio/${url.search}`);
+    }
     if (get && ['/anuncio', '/admin', '/administracion', ...sitio.VARIANTS.map(v => `/${v}`)].includes(p)) return redirigir(res, `${p}/${url.search}`, 301);
     // Por si lo escriben sin la primera "i"
     if (get && (p === '/adminstracion' || p === '/adminstracion/')) return redirigir(res, '/administracion/', 301);

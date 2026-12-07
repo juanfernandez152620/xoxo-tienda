@@ -32,7 +32,8 @@ const limpio = (v, re, max) => (typeof v === 'string' && re.test(v) ? v.slice(0,
 
 // Revisa lo que manda la página: solo se anota lo que tiene sentido
 function limpiarEvento(b, ua) {
-  if (!b || typeof b !== 'object' || !TIPOS.includes(b.tipo) || !VARIANTS.includes(b.v)) return null;
+  // (07/12/2026: 'producto' = el anuncio de un solo producto; queda en el Registro, no en las estadísticas por diseño)
+  if (!b || typeof b !== 'object' || !TIPOS.includes(b.tipo) || !(VARIANTS.includes(b.v) || b.v === 'producto')) return null;
   const vid = limpio(b.vid, /^[a-z0-9]{6,40}$/i, 40);
   const sid = limpio(b.sid, /^[a-z0-9]{6,40}$/i, 40);
   if (!vid || !sid) return null;

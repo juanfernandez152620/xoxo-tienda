@@ -398,3 +398,9 @@ button.link { padding: 0; border: 0; background: none; color: inherit; font: inh
 .nowrap { white-space: nowrap; }
 .login-help { font-size: 13px; margin: 0; }
 #yo { font-size: 13px; white-space: nowrap; }
+
+/* 07/12/2026: /admin → Anuncio, un link por producto (anuncio de un solo producto) */
+.links-producto { margin-top: 12px; }
+.links-producto summary { padding: 8px 0; cursor: pointer; }
+.links-producto .link-box { flex-wrap: wrap; }
+.links-producto .link-box > span { flex: 1 1 100%; font-weight: 600; }

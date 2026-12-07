@@ -57,7 +57,7 @@ function datos(pago, cat, diseno) {
   // páginas no muestran las cuotas con crédito ni lo nombran
   const medios = { mercadopago: pagos.estadoMedio('mercadopago').enabled, gocuotas: pagos.estadoMedio('gocuotas').enabled, compraMinima: pagos.COMPRA_MINIMA };
   // Cartel flotante de la promo (Black Week): solo en los diseños de la tienda, mientras esté vigente
-  const promo = sitio.VARIANTS.includes(diseno) && d.site.promo;
+  const promo = (sitio.VARIANTS.includes(diseno) || diseno === 'producto') && d.site.promo;
   return `<script>window.TB_BASE = "";
     window.TB_DISENO = ${js(diseno || '')};
     window.TB_PAGOS = ${js(medios)};
@@ -167,6 +167,27 @@ function entrada(url, origen, cat = '') {
 `;
 }
 
+// 07/12/2026: anuncio de un solo producto (/anuncio/producto/<id>/): todo sobre ese producto y 3 recomendados al
+// final, sin menú ni otras categorías. Lo arma publico/producto/app.js con los datos de siempre (window.EXTRAS).
+function productoAnuncio(id) {
+  const site = sitio.cargar();
+  const p = site.extras.find(x => x.id === id && !x.hidden);
+  if (!p) return null;
+  const pago = pagos.activo();
+  const foto = (p.gallery && p.gallery[0]) || '';
+  return plantilla('producto.html').replace(/\{\{(\w+)(?::([^}]+))?\}\}/g, (marca, clave, arg) => {
+    switch (clave) {
+      case 'titulo': return esc(`${p.name} · ${site.store.name}`);
+      case 'descripcion': return esc(p.pitch || site.texts.seoDescription);
+      case 'og_image': return esc(foto ? sitio.absoluta(foto) : sitio.ogImage());
+      case 'asset': return asset(arg);
+      case 'datos': return `${datos(pago, p.cat, 'producto')}  <script>window.PRODUCTO_ID = ${js(p.id)};</script>\n`;
+      case 'pago': return pago ? `<script src="${asset('/shared/checkout.js')}"></script>\n  <script src="${asset('/shared/carrito.js')}" defer></script>` : '';
+      default: return marca;
+    }
+  });
+}
+
 const admin = () => render('admin.html');
 const administracion = () => render('administracion.html');
 // Seguí tu compra (/seguimiento): código + email → estado, entrega y comprobante
@@ -174,4 +195,4 @@ const seguimiento = () => render('seguimiento.html');
 // La cuenta del cliente (/cuenta): ingresar o registrarse, Mis compras y Mis datos
 const cuenta = () => render('cuenta.html');
 
-module.exports = { diseno, entrada, principal, admin, administracion, seguimiento, cuenta, esc };
+module.exports = { diseno, entrada, principal, productoAnuncio, admin, administracion, seguimiento, cuenta, esc };

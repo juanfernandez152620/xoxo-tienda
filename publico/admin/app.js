@@ -488,6 +488,14 @@
           const l = `${link}${c.id}/`;
           return `<div class="link-box"><code>${esc(l)}</code><button class="btn small" type="button" data-act="copy" data-text="${esc(l)}">Copiar</button></div>`;
         }).join('')}
+        <details class="links-producto">
+          <summary><b>Un link por producto</b> (07/12/2026): una página con un solo producto, el video arriba de todo y 3 recomendados al final</summary>
+          <p class="muted">Para un anuncio de un producto: la persona ve solo ese, sin menú ni otras categorías. Abrí el link para ver cómo queda.</p>
+          ${(S.draft.extras || []).filter(p => p.id && !p.hidden).map(p => {
+            const l = `${link}producto/${p.id}/`;
+            return `<div class="link-box"><span>${esc(p.name)}</span><code>${esc(l)}</code><a class="btn small" href="${esc(l)}?src=prueba" target="_blank" rel="noopener">Ver</a><button class="btn small" type="button" data-act="copy" data-text="${esc(l)}">Copiar</button></div>`;
+          }).join('')}
+        </details>
       </section>
       <p class="muted">Las sucursales y el reparto de WhatsApp están en la pestaña Sucursales.</p>
       <section class="card">
