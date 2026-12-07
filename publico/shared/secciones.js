@@ -203,7 +203,7 @@
             const p = match(g.t);
             return `<article class="sx-gcard">
               <h3>${esc(g.t)}</h3><p>${esc(g.x)}</p>
-              ${p ? `<a class="sx-gprod js-ficha" href="#x=${esc(p.id)}" data-x="${esc(p.id)}"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>` : ''}
+              ${p ? `<a class="sx-gprod js-ficha" href="#x=${esc(p.id)}" data-x="${esc(p.id)}"><span>${esc(p.name)}</span><b>${esc(V.precioCorto ? V.precioCorto(p) : money(p.price))}</b></a>` : ''}
             </article>`;
           }).join('')}
         </div>

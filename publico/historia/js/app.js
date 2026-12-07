@@ -703,7 +703,7 @@
       actual = id;
       const p = EXTRAS.find(x => x.id === id);
       $('small', bar).textContent = p.name;
-      $('b', bar).textContent = money(p.price);
+      $('b', bar).textContent = V.precioCorto ? V.precioCorto(p) : money(p.price);
       $('.hv-bar-btn', bar).innerHTML = PAY ? V.buyButton(p, 'Comprar') : V.waLink(p, 'Pedilo');
     };
     addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(pintar); } }, { passive: true });

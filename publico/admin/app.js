@@ -514,6 +514,14 @@
         </div>
       </section>
       <section class="card">
+        <div class="card-head"><h2>Precios en cuotas</h2></div>
+        <p>En vez del precio completo grande, cada precio se ve dividido en ${n(Number(S.draft.store.extras && S.draft.store.extras.cuotas) || 6)} cuotas
+          (por ejemplo <b>$10.000 x 6</b>) y el total va chico abajo ("$59.999 en 1 pago"). El carrito y el pago siguen mostrando el total.</p>
+        <div class="row">${check('Para quien entra por el anuncio (toda su visita)', 'ab.precioCuotas')}</div>
+        <div class="row">${check('Para toda la tienda (todas las visitas, vengan o no del anuncio)', 'ab.todaLaTienda')}</div>
+        <p class="muted">Para verlo como alguien del anuncio, guardá y usá los botones de "Probar el anuncio en cada diseño".</p>
+      </section>
+      <section class="card">
         <div class="card-head"><h2>Probar el anuncio en cada diseño</h2></div>
         <p>Entrás como alguien que toca el anuncio: cae en una categoría al azar y la página baja sola a los productos.
           Abre en otra pestaña, no cambia el diseño que ves vos normalmente y en el Registro queda como origen <code>prueba</code>.</p>

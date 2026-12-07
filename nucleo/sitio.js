@@ -724,6 +724,10 @@ function normalizar(s) {
     mode: a.mode,
     weights,
     round: Math.max(1, Math.round(num(a.round ?? 1, 'Anuncio: ronda', 1))),
+    // 07/12/2026: precios grandes en cuotas ("$10.000 x 6", el total chico abajo): para quien viene del anuncio
+    // (precioCuotas) o para toda la tienda (todaLaTienda). Se tildan en /admin → Anuncio.
+    precioCuotas: a.precioCuotas === true,
+    todaLaTienda: a.todaLaTienda === true,
   };
   return {
     rev: Math.max(1, Math.round(Number(s.rev) || 1)),
@@ -839,6 +843,8 @@ function publico() {
       shipping: site.shipping, story,
       bienvenida: site.bienvenida.on ? site.bienvenida : null,
       promo: promoVigente(site),
+      // Precios grandes en cuotas (shared/vidriera.js): anuncio = solo quien viene del anuncio, todos = toda la tienda
+      precios: { anuncio: site.ab.precioCuotas, todos: site.ab.todaLaTienda },
     },
   };
 }

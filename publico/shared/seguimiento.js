@@ -30,6 +30,11 @@
   const src = (entry && entry.src) || deUrl || store.get('sessionStorage', 'tb:src') ||
     (/^#[pvx]=/.test(location.hash) ? 'link-producto' : 'directo');
   store.set('sessionStorage', 'tb:src', src);
+  // 07/12/2026: esta visita viene del anuncio (entró por /anuncio, o por un link de anuncio con fbclid o utm de pago).
+  // Queda marcada toda la visita: con /admin → Anuncio → "Precios en cuotas", shared/vidriera.js muestra los precios así
+  if (entry || /[?&](fbclid|gclid)=|[?&]utm_medium=(paid|cpc|ads?)(&|$)|[?&]utm_source=(fb|ig|facebook|instagram|meta)(&|$)/i.test(location.search)) {
+    store.set('sessionStorage', 'tb:anuncio', '1');
+  }
 
   // Dirección de un botón de WhatsApp: el servidor elige la sucursal y anota el click
   window.TB_WA = text => `/api/whatsapp?${new URLSearchParams({ m: text, v: VARIANT, vid, sid, src })}`;

@@ -77,7 +77,26 @@
   const HOSTS = '.xcard-media, .sx-reel-media, .x-prev-host';
 
   /* ---------- Precio y botones ---------- */
+  // 07/12/2026: precios grandes en cuotas ("$10.000 x 6") con el total chico abajo. /admin → Anuncio: para quien
+  // viene del anuncio (la marca tb:anuncio la deja shared/seguimiento.js para toda la visita) o para toda la tienda.
+  // Siempre dividido en las cuotas con débito de la tienda (6); cada cuota se redondea para arriba, como en la ficha.
+  const PRECIOS = (window.SITE && window.SITE.precios) || {};
+  const enCuotas = (() => {
+    if (PRECIOS.todos) return true;
+    if (!PRECIOS.anuncio) return false;
+    try { return sessionStorage.getItem('tb:anuncio') === '1'; } catch { return false; }
+  })();
+  const CUOTAS_N = Number(STORE.extras && STORE.extras.cuotas) || 6;
+  const porCuota = p => `${money(Math.ceil(p.price / CUOTAS_N))} x ${CUOTAS_N}`;
+  // El precio corto (barra de "Comprar", guía): en cuotas o el total
+  const precioCorto = p => (enCuotas && p.price ? porCuota(p) : money(p.price));
+  if (enCuotas) document.documentElement.classList.add('precios-cuotas');
+
   function priceHTML(p) {
+    if (enCuotas && p.price) {
+      return `<p class="x-price x-price-cuotas">${FL ? FL.tachado(p.price, 'x-was') : ''}<b>${money(Math.ceil(p.price / CUOTAS_N))}<span class="x-por"> x ${CUOTAS_N}</span></b>
+        <small class="x-total">${money(p.price)} en 1 pago</small></p>`;
+    }
     // Descuento flash: el precio de lista tachado va arriba y el precio de la página, grande
     if (FL) return `<p class="x-price x-price-flash">${FL.tachado(p.price, 'x-was')}<b>${money(p.price)}</b></p>`;
     const off = percentOff(p);
@@ -483,6 +502,6 @@
     cuotasDe,
     title: STORE.extras.title, short: STORE.extras.short, groups, cats: CATS, filter, byCat, gridHTML, shelfHTML,
     cardHTML, priceHTML, coverHTML, videoHTML, previewHTML: p => previewHTML(p, true), buyButton, waLink, icon: key => ICON[key], open, close,
-    stockDe, sinStock, stockTagHTML, stockNoteHTML,
+    stockDe, sinStock, stockTagHTML, stockNoteHTML, precioCorto, enCuotas,
   };
 })();
