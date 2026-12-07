@@ -12,11 +12,39 @@
   <link rel="icon" href="/media/marca/xoxo-avatar.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400..800;1,700..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400..800&family=Montserrat:ital,wght@0,400..800;1,700..800&display=swap">
   <link rel="stylesheet" href="{{asset:/shared/vidriera.css}}">
   <link rel="stylesheet" href="{{asset:/shared/checkout.css}}">
   <link rel="stylesheet" href="{{asset:/shared/flash.css}}">
   <link rel="stylesheet" href="{{asset:/producto/producto.css}}">
+  <link rel="stylesheet" href="{{asset:/producto/producto-historia.css}}">
+  <!-- El diseño de este visitante, como en /anuncio (el mismo que ve en el resto de la tienda): Historia (animada)
+       o Minimalista. ?diseno=historia|minimalista lo muestra sin cambiar el guardado (para probar desde /admin). -->
+  <script>
+  (function (c) {
+    var key = 'tb:variante', a = null, d = null;
+    try { d = new URLSearchParams(location.search).get('diseno'); } catch (e) {}
+    if (c.disenos.indexOf(d) < 0) {
+      try { a = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+      var names = Object.keys(c.weights).filter(function (k) { return c.weights[k] > 0; });
+      var allowed = c.mode === 'split' ? names : [c.mode];
+      if (!a || allowed.indexOf(a.v) < 0 || a.r !== c.round) {
+        var v = c.mode;
+        if (c.mode === 'split') {
+          var total = 0, i;
+          for (i = 0; i < names.length; i++) total += c.weights[names[i]];
+          var r = Math.random() * total;
+          for (i = 0; i < names.length; i++) { v = names[i]; r -= c.weights[names[i]]; if (r < 0) break; }
+        }
+        a = { v: v, r: c.round, t: Date.now() };
+        try { localStorage.setItem(key, JSON.stringify(a)); } catch (e) {}
+      }
+      d = a.v;
+    }
+    // (Red social todavía no tiene su versión de producto: ve la de Minimalista)
+    document.documentElement.dataset.diseno = c.disenos.indexOf(d) >= 0 ? d : 'minimalista';
+  })({{ab}});
+  </script>
 </head>
 <body>
   <!-- Anuncio de un solo producto (07/12/2026): lo arma publico/producto/app.js -->
@@ -29,7 +57,11 @@
 
   {{datos}}
   <!-- Esta página es del anuncio: la visita queda marcada como tal (precios en cuotas de /admin → Anuncio) -->
-  <script>try { sessionStorage.setItem('tb:anuncio', '1'); } catch (e) {}</script>
+  <script>
+  try { sessionStorage.setItem('tb:anuncio', '1'); } catch (e) {}
+  // En el Registro, el pago y el carrito queda qué versión vio: producto-historia o producto-minimalista
+  window.TB_VARIANTE = window.TB_DISENO = 'producto-' + document.documentElement.dataset.diseno;
+  </script>
   <script src="{{asset:/shared/seguimiento.js}}" data-variante="producto"></script>
   <script src="{{asset:/shared/envios.js}}"></script>
   <script src="{{asset:/shared/flash.js}}"></script>

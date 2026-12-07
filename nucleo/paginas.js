@@ -182,6 +182,7 @@ function productoAnuncio(id) {
       case 'og_image': return esc(foto ? sitio.absoluta(foto) : sitio.ogImage());
       case 'asset': return asset(arg);
       case 'datos': return `${datos(pago, p.cat, 'producto')}  <script>window.PRODUCTO_ID = ${js(p.id)};</script>\n`;
+      case 'ab': return js({ mode: site.ab.mode, weights: site.ab.weights, round: site.ab.round, disenos: ['historia', 'minimalista'] });
       case 'pago': return pago ? `<script src="${asset('/shared/checkout.js')}"></script>\n  <script src="${asset('/shared/carrito.js')}" defer></script>` : '';
       default: return marca;
     }

@@ -82,7 +82,7 @@ function actualizar(id, patch) {
 }
 const tienda = () => sitio.cargar().store.name;
 // (07/12/2026: desde el anuncio de un solo producto vuelve a esa misma página)
-const volverA = order => (order.version === 'producto' ? `anuncio/producto/${(order.items && order.items[0] && order.items[0].id) || (order.product && order.product.id) || ''}/`
+const volverA = order => (/^producto/.test(order.version) ? `anuncio/producto/${(order.items && order.items[0] && order.items[0].id) || (order.product && order.product.id) || ''}/`
   : order.version === sitio.PRINCIPAL ? '' : `${order.version}/`);
 const volver = (order, result) => `${BASE_URL}/${volverA(order)}?pago=${result}&pedido=${order.id}`;
 const pedidoPublico = o => ({
@@ -557,7 +557,7 @@ async function crear(body, extra = {}) {
   if (!METHODS[method]) return [400, { error: 'Elegí cómo querés pagar.' }];
   const state = estadoMedio(method);
   if (!state.enabled) return [503, { error: `El pago con ${METHODS[method].name} todavía no está configurado en el servidor.` }];
-  if (!sitio.VARIANTS.includes(body.version) && body.version !== 'producto') return [400, { error: 'Versión de la tienda desconocida.' }];
+  if (!sitio.VARIANTS.includes(body.version) && !/^producto(-(historia|minimalista|red-social))?$/.test(String(body.version))) return [400, { error: 'Versión de la tienda desconocida.' }];
 
   const site = sitio.cargar();
   // Los productos: el carrito (items: [{id, n}]) o, como antes, uno solo (productId)

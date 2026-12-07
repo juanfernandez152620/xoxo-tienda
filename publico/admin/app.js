@@ -29,7 +29,7 @@
     { id: 'historia', name: 'Historia', cls: 's3', color: '--series-3' },
   ];
   // Profesional salió de la prueba el 22/11/2026: sus números viejos quedan guardados, sin mostrarse
-  const vName = id => (VARIANTS.find(v => v.id === id) || {}).name || id;
+  const vName = id => (/^producto-/.test(id || '') ? `Producto (${vName(id.slice(9))})` : id === 'producto' ? 'Producto' : (VARIANTS.find(v => v.id === id) || {}).name || id);
   const SPEC_ICONS = { pantalla: 'Pantalla', camara: 'Cámara', bateria: 'Batería', memoria: 'Memoria', ram: 'RAM', parlante: 'Parlante', update: 'Actualizaciones', carga: 'Carga rápida' };
   const TYPE_NAMES = { visita: 'Visita', vista: 'Miró un producto', abrir: 'Abrió un producto', like: 'Me gusta', whatsapp: 'WhatsApp', checkout: 'Tocó Comprar', carrito: 'Agregó al carrito', pagar: 'Tocó Pagar', datos: 'Empezó a completar sus datos', enviar: 'Mandó el formulario' };
   const PLACE_NAMES = {
@@ -490,10 +490,10 @@
         }).join('')}
         <details class="links-producto">
           <summary><b>Un link por producto</b> (07/12/2026): una página con un solo producto, el video arriba de todo y 3 recomendados al final</summary>
-          <p class="muted">Para un anuncio de un producto: la persona ve solo ese, sin menú ni otras categorías. Abrí el link para ver cómo queda.</p>
+          <p class="muted">Para un anuncio de un producto: la persona ve solo ese, sin menú ni otras categorías, con el diseño que le toca (Historia animada o Minimalista, según el reparto de arriba). "Ver" abre cada versión sin cambiar la tuya.</p>
           ${(S.draft.extras || []).filter(p => p.id && !p.hidden).map(p => {
             const l = `${link}producto/${p.id}/`;
-            return `<div class="link-box"><span>${esc(p.name)}</span><code>${esc(l)}</code><a class="btn small" href="${esc(l)}?src=prueba" target="_blank" rel="noopener">Ver</a><button class="btn small" type="button" data-act="copy" data-text="${esc(l)}">Copiar</button></div>`;
+            return `<div class="link-box"><span>${esc(p.name)}</span><code>${esc(l)}</code><a class="btn small" href="${esc(l)}?src=prueba&diseno=historia" target="_blank" rel="noopener">Ver Historia</a><a class="btn small" href="${esc(l)}?src=prueba&diseno=minimalista" target="_blank" rel="noopener">Ver Minimalista</a><button class="btn small" type="button" data-act="copy" data-text="${esc(l)}">Copiar</button></div>`;
           }).join('')}
         </details>
       </section>

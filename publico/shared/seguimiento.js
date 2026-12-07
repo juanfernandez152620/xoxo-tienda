@@ -5,7 +5,8 @@
 (() => {
   'use strict';
 
-  const VARIANT = document.currentScript.dataset.variante;
+  // (07/12/2026: la página de producto del anuncio lo decide en el navegador: window.TB_VARIANTE)
+  const VARIANT = window.TB_VARIANTE || document.currentScript.dataset.variante;
   const ENDPOINT = '/api/evento';
   const store = {
     get(area, key) { try { return window[area].getItem(key); } catch { return null; } },

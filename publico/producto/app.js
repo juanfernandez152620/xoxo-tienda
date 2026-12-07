@@ -58,12 +58,12 @@
     const tachado = FL ? FL.tachado(p.price, 'pa-was') : '';
     if (V.enCuotas) {
       return `<div class="pa-precio">
-        <p class="pa-grande"><b>${money(cuota)} x ${N}</b>${SIN ? '<span class="pa-chip">SIN INTERÉS</span>' : ''}</p>
+        <p class="pa-grande"><b><span class="pa-cuenta" data-n="${cuota}" data-dinero>${money(cuota)}</span> x ${N}</b>${SIN ? '<span class="pa-chip">SIN INTERÉS</span>' : ''}</p>
         <p class="pa-chico">con tarjeta de débito, en GO cuotas · <b>${money(p.price)}</b> en 1 pago ${tachado}</p>
       </div>`;
     }
     return `<div class="pa-precio">
-      <p class="pa-grande"><b>${money(p.price)}</b>${tachado}</p>
+      <p class="pa-grande"><b><span class="pa-cuenta" data-n="${p.price}" data-dinero>${money(p.price)}</span></b>${tachado}</p>
       ${GO && cu.debito ? `<p class="pa-chico"><b>${money(cuota)} x ${N}</b>${SIN} con tarjeta de débito, en GO cuotas</p>` : ''}
       ${MP && cu.credito > 1 ? `<p class="pa-chico">o hasta ${cu.credito} cuotas con crédito en Mercado Pago</p>` : ''}
     </div>`;
@@ -267,7 +267,78 @@
     });
   }
 
+  /* ---------- Historia: la versión animada (07/12/2026) ----------
+     El mismo contenido con el lenguaje de Historia (producto-historia.css): títulos grandes, una cinta que se mueve
+     con lo que da confianza, números que cuentan solos, todo aparece al bajar y una barra de progreso arriba.
+     El botón de comprar sigue siempre a mano: el de arriba o, cuando no se ve, la barra de abajo. */
+  const HISTORIA = document.documentElement.dataset.diseno === 'historia';
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function contar(el) {
+    const n = Number(el.dataset.n) || 0;
+    const ver = x => (el.hasAttribute('data-dinero') ? money(x) : fmt.format(Math.round(x)));
+    if (quieto || !n) { el.textContent = ver(n); return; }
+    const t0 = performance.now();
+    const paso = t => {
+      const k = Math.min(1, (t - t0) / 1100);
+      el.textContent = ver(n * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }
+  function historia() {
+    if (!HISTORIA) return;
+    const tarjeta = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>';
+    const items = [
+      retiro.length ? [I.store, `Retiro gratis en ${provRetiro}`] : null,
+      garantia ? [I.shield, `${garantia} días de garantía`] : null,
+      [I.truck, 'Envíos a todo el país'],
+      GO && cu.debito ? [tarjeta, `${N} cuotas${SIN} con débito`] : null,
+      MP ? [I.lock, 'Pago seguro con Mercado Pago'] : null,
+    ].filter(Boolean);
+    const fila = items.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join('');
+    const cuentas = [[retiro.length, `locales en ${provRetiro}`], [garantia, 'días de garantía'], [GO && cu.debito ? N : 0, `cuotas${SIN} con débito`]].filter(([n]) => n);
+    $('.pa-top').insertAdjacentHTML('afterend', `
+      <div class="pa-cinta" aria-hidden="true"><div class="pa-cinta-track">${fila}${fila}</div></div>
+      ${cuentas.length ? `<section class="pa-cuentas" aria-label="XOXO Tecno en números">${cuentas.map(([n, t], i) => `
+        <div data-reveal style="--i:${i}"><b class="pa-cuenta" data-n="${n}">${n}</b><span>${esc(t)}</span></div>`).join('')}</section>` : ''}`);
+    // Número de capítulo arriba de cada título
+    $$('.pa-sec > h2, .pa-recs > h2').forEach((h, i) => h.insertAdjacentHTML('beforebegin', `<p class="pa-num">${String(i + 1).padStart(2, '0')}</p>`));
+    // Todo aparece al bajar, de a uno
+    $$('.pa-sec > *, .pa-recs > *, .pa-regalo, .pa-datos li, .pa-fotos img').forEach(el => {
+      el.setAttribute('data-reveal', '');
+      el.style.setProperty('--i', [...el.parentNode.children].indexOf(el) % 6);
+    });
+    document.body.insertAdjacentHTML('afterbegin', '<div class="pa-progreso" aria-hidden="true"><span></span></div>');
+    const prog = $('.pa-progreso span');
+    let pend = false;
+    const avanzar = () => {
+      pend = false;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      prog.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+    };
+    addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(avanzar); } }, { passive: true });
+    avanzar();
+    const todos = $$('[data-reveal]');
+    if (quieto || !('IntersectionObserver' in window)) { todos.forEach(el => el.classList.add('in')); $$('.pa-cuentas .pa-cuenta').forEach(contar); }
+    else {
+      const io = new IntersectionObserver(es => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('in');
+          const c = $('.pa-cuenta', e.target);
+          if (c) contar(c);
+          io.unobserve(e.target);
+        }
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+      todos.forEach(el => io.observe(el));
+    }
+    // El precio de arriba cuenta solo al entrar
+    const precio = $('.pa-precio .pa-cuenta');
+    if (precio) setTimeout(() => contar(precio), 450);
+  }
+
   armar();
+  historia();
   barra();
   video();
   // Las barras de arriba: las cuotas con débito y, si está prendido, el descuento flash
