@@ -378,8 +378,29 @@ const server = http.createServer(async (req, res) => {
       return json(res, status, data);
     }
     if (route === 'POST /api/checkout') {
-      const cli = clientes.sesion(req);
-      const [status, data] = await pagos.crear(await leerJson(req, 20000), { clienteId: cli && cli.id, cliente: cli });
+      const body = await leerJson(req, 20000);
+      let cli = clientes.sesion(req);
+      // 07/12/2026: el regalo de bienvenida sin salir del pago. Con "Usá tus $7.000 de regalo" tildado, se crea la cuenta con el
+      // nombre y el email del formulario y la contraseña que eligió (si ese email ya tenía cuenta y la contraseña es la
+      // suya, entra). Primero se revisan los datos: si falta algo, no se crea nada.
+      if (!cli && body && body.cuenta && typeof body.cuenta === 'object') {
+        const check = pagos.validarComprador(body);
+        if (check.error) return json(res, 400, { error: check.error });
+        const datos = { nombre: check.buyer.name, email: check.buyer.email, clave: String(body.cuenta.clave || '') };
+        try {
+          cli = clientes.registrar(datos, ipDe(req));
+        } catch (err) {
+          if (!(err instanceof Problema) || err.status !== 409) throw err;
+          try { cli = clientes.ingresar({ email: datos.email, clave: datos.clave }, ipDe(req)); } catch (err2) {
+            if (err2 instanceof Problema && err2.status === 401) {
+              return json(res, 400, { error: 'Ese email ya tiene una cuenta y la contraseña no coincide. Poné la de tu cuenta, o destildá el regalo para pagar sin crear la cuenta.' });
+            }
+            throw err2;
+          }
+        }
+        clientes.abrir(res, cli);
+      }
+      const [status, data] = await pagos.crear(body, { clienteId: cli && cli.id, cliente: cli });
       return json(res, status, data);
     }
     const pedido = p.match(/^\/api\/pedidos\/([a-f0-9]{10})$/);

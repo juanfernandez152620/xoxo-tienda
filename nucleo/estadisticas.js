@@ -22,7 +22,9 @@ const ESTADISTICAS = ruta('estadisticas.json');
 const COPIAS = ruta('backups', 'estadisticas');
 const { VARIANTS } = sitio;
 // 01/12/2026: 'carrito' = agregó un producto al carrito (se ve en /admin → Registro)
-const TIPOS = ['visita', 'vista', 'abrir', 'like', 'whatsapp', 'checkout', 'carrito'];
+// 07/12/2026: los pasos del pago: 'pagar' (tocó Pagar y se abrió el formulario), 'datos' (empezó a completar sus
+// datos) y 'enviar' (mandó el formulario: ok = fue a la pasarela; si no, motivo = por qué no pasó)
+const TIPOS = ['visita', 'vista', 'abrir', 'like', 'whatsapp', 'checkout', 'carrito', 'pagar', 'datos', 'enviar'];
 const PLACES = ['tarjeta', 'producto', 'video', 'encabezado', 'boton-flotante', 'pie', 'como-comprar', 'aviso', 'sin-resultados', 'otro'];
 
 /* ---------- Eventos ---------- */
@@ -52,6 +54,12 @@ function limpiarEvento(b, ua) {
   if (b.tipo === 'like') e.on = b.on !== false;
   if (b.tipo === 'whatsapp') e.donde = PLACES.includes(b.donde) ? b.donde : 'otro';
   if (b.tipo === 'carrito') e.n = Math.min(10, Math.max(1, Math.round(Number(b.n) || 1)));
+  if (b.tipo === 'pagar') e.n = Math.min(99, Math.max(1, Math.round(Number(b.n) || 1)));
+  if (b.tipo === 'enviar') {
+    e.ok = b.ok === true;
+    // (son los textos de la tienda, por ejemplo "Escribí tu DNI": nunca lo que escribió la persona)
+    if (!e.ok) e.motivo = String(b.motivo || '').replace(/[^\p{L}\p{N} .,:;¿?¡!()$%/-]/gu, '').trim().slice(0, 90);
+  }
   return e;
 }
 

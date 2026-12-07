@@ -802,5 +802,5 @@ module.exports = {
   estadoAdmin, probar, linkPrueba,
   METHODS, activo, configPublica, leerPedidos, crear, estado, avisoMercadoPago, avisoGoCuotas, demo, lineaArranque, consultarCodigo,
   PASOS, EMPRESAS, seguir, anotar, porRefYEmail, seguimientoPublico, consultarSeguimiento, buscarPedido: buscar,
-  COMPRA_MINIMA, pagarDeNuevo, pagarPorSeguimiento, bienvenidaPara, montoBienvenida, estadoMedio, revisarPendientes, ultimaRevision: () => ultimaRevision,
+  COMPRA_MINIMA, validarComprador: validar, pagarDeNuevo, pagarPorSeguimiento, bienvenidaPara, montoBienvenida, estadoMedio, revisarPendientes, ultimaRevision: () => ultimaRevision,
 };

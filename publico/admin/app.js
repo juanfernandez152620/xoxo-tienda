@@ -31,7 +31,7 @@
   // Profesional salió de la prueba el 22/11/2026: sus números viejos quedan guardados, sin mostrarse
   const vName = id => (VARIANTS.find(v => v.id === id) || {}).name || id;
   const SPEC_ICONS = { pantalla: 'Pantalla', camara: 'Cámara', bateria: 'Batería', memoria: 'Memoria', ram: 'RAM', parlante: 'Parlante', update: 'Actualizaciones', carga: 'Carga rápida' };
-  const TYPE_NAMES = { visita: 'Visita', vista: 'Miró un producto', abrir: 'Abrió un producto', like: 'Me gusta', whatsapp: 'WhatsApp', checkout: 'Abrió el checkout', carrito: 'Agregó al carrito' };
+  const TYPE_NAMES = { visita: 'Visita', vista: 'Miró un producto', abrir: 'Abrió un producto', like: 'Me gusta', whatsapp: 'WhatsApp', checkout: 'Tocó Comprar', carrito: 'Agregó al carrito', pagar: 'Tocó Pagar', datos: 'Empezó a completar sus datos', enviar: 'Mandó el formulario' };
   const PLACE_NAMES = {
     tarjeta: 'Tarjeta del producto', producto: 'Página del producto', video: 'Modo video', encabezado: 'Botón de arriba',
     'boton-flotante': 'Botón flotante', pie: 'Pie de página', 'como-comprar': '"Cómo comprar"', aviso: 'Aviso del feed',
@@ -1693,6 +1693,7 @@
     if (d.length === 10) d = `549${d}`;
     return d.length >= 11 ? `https://wa.me/${d}?text=${encodeURIComponent(texto)}` : '';
   };
+  const CARRITO_PASOS = { carrito: 'Carrito', formulario: 'Abrió el formulario', datos: 'Completando sus datos', enviado: 'Mandó el formulario' };
   function viewCarritos() {
     const head = `<div class="page-head"><h1>Carritos</h1><button class="btn small" type="button" data-act="reload-carts">Actualizar</button></div>`;
     if (!S.carts) return head + loading;
@@ -1711,6 +1712,7 @@
         <td class="num">${money(c.total)}</td>
         <td>${k ? `<b>${esc(k.nombre || '')}</b><span class="sub">${esc([k.email, k.telefono].filter(Boolean).join(' · '))}</span><span class="sub">${k.de === 'cuenta' ? 'De su cuenta' : 'Lo escribió al pagar'}</span>`
           : '<span class="muted">Sin datos (no inició sesión ni empezó a pagar)</span>'}</td>
+        <td>${esc(CARRITO_PASOS[c.paso] || 'Carrito')}</td>
         <td><span class="chip${cls}">${esc(etiqueta)}</span>${c.pedido ? `<span class="sub">Pedido #${esc(c.pedido.ref)} · ${money(c.pedido.amount)}</span>` : ''}</td>
         <td>${wa ? `<a class="btn small" href="${esc(wa)}" target="_blank" rel="noopener">Escribirle</a>` : ''}</td>
       </tr>`;
@@ -1718,10 +1720,11 @@
     return `${head}
       <p class="muted">Lo que cada visitante pone en su carrito. <b>Abandonado</b>: lo dejó hace más de ${n(S.carts.abandonadoMin)} minutos y no compró.
         Los datos de la persona aparecen solo si tiene cuenta y la sesión iniciada, o si empezó a pagar. Se guardan los de los últimos 30 días.
+        <b>Llegó hasta</b>: el último paso del pago (carrito, formulario, completando sus datos o lo mandó).
         Cada vez que alguien agrega un producto también queda en <button class="link" type="button" data-tab="registro">Registro</button>.</p>
       <div class="row">${Object.entries(CARRITO_ESTADOS).map(([k, [l]]) => `<button class="btn small${f === k ? ' primary' : ''}" type="button" data-act="cart-filtro" data-f="${k}">${esc(l)} (${n(cuenta(k))})</button>`).join('')}</div>
       <section class="card">
-        ${ver.length ? `<div class="table-wrap"><table><thead><tr><th>Última vez</th><th>Productos</th><th class="num">Total</th><th>Quién</th><th>Estado</th><th></th></tr></thead>
+        ${ver.length ? `<div class="table-wrap"><table><thead><tr><th>Última vez</th><th>Productos</th><th class="num">Total</th><th>Quién</th><th>Llegó hasta</th><th>Estado</th><th></th></tr></thead>
           <tbody>${ver.map(fila).join('')}</tbody></table></div>` : '<p class="muted">No hay carritos en este grupo.</p>'}
       </section>`;
   }
@@ -1849,6 +1852,8 @@
     if (e.tipo === 'abrir') return OPEN_NAMES[e.como] || e.como || '';
     if (e.tipo === 'like') return e.on ? 'Le dio me gusta' : 'Lo sacó';
     if (e.tipo === 'carrito') return `${e.n || 1} unidad${(e.n || 1) === 1 ? '' : 'es'}`;
+    if (e.tipo === 'pagar') return `${e.n || 1} producto${(e.n || 1) === 1 ? '' : 's'}`;
+    if (e.tipo === 'enviar') return e.ok ? 'Fue a pagar' : `No pasó: ${e.motivo || 'sin motivo'}`;
     if (e.tipo === 'whatsapp') {
       const branch = (S.site.store.branches.find(b => b.id === e.suc) || {}).name || e.suc;
       return [PLACE_NAMES[e.donde] || e.donde, branch && `va a ${branch}`].filter(Boolean).join(' · ');

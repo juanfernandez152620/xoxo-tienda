@@ -44,16 +44,28 @@
   const guardar = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} pintarBoton(); if (abierto()) pintar(); avisarServidor(); };
   // 01/12/2026: el carrito también va al servidor (/admin → Carritos, para ver los abandonados). Solo los productos y
   // el id del navegador; los datos de la persona, solo si tiene la sesión iniciada.
+  // 07/12/2026: también hasta qué paso del pago llegó (carrito, formulario, datos, enviado), para ver en Carritos dónde
+  // se cortan. Lo marca shared/checkout.js con Carrito.paso().
   let avisoPendiente = null;
-  function avisarServidor() {
+  let pasoActual = 'carrito';
+  function avisarServidor(ya = false) {
     clearTimeout(avisoPendiente);
-    avisoPendiente = setTimeout(() => {
+    const mandar = () => {
       let vid = '';
       try { vid = localStorage.getItem('tb:vid') || ''; } catch {}
       if (!vid) return;
-      const body = JSON.stringify({ vid, v: window.TB_DISENO || '', items: leer() });
+      const items = leer();
+      if (!items.length) pasoActual = 'carrito'; // (el próximo carrito arranca de cero)
+      const body = JSON.stringify({ vid, v: window.TB_DISENO || '', items, paso: pasoActual });
       fetch('/api/carrito', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
-    }, 1200);
+    };
+    // (al mandar el formulario la página se va enseguida a la pasarela: ese aviso sale sin esperar)
+    if (ya) mandar(); else avisoPendiente = setTimeout(mandar, 1200);
+  }
+  function paso(p) {
+    if (!['carrito', 'formulario', 'datos', 'enviado'].includes(p) || !leer().length) return;
+    pasoActual = p;
+    avisarServidor(p === 'enviado');
   }
   const items = () => leer();
   const lineas = () => leer().map(x => ({ p: CATALOGO[x.id], n: x.n }));
@@ -150,7 +162,13 @@
       return t.regalo ? `<p class="cart-code-ok cart-regalo-ok">${ICON.gift}<span>Tu <b>regalo de bienvenida</b> ya está aplicado: ${esc(regaloTxt(regaloMio()))} en esta compra.</span></p>`
         : REGALO.minimo && t.subtotal < REGALO.minimo ? `<p class="cart-regalo-nota">${ICON.gift}<span>Tu regalo de bienvenida (${esc(regaloTxt(regaloMio()))}) vale en compras desde ${money(REGALO.minimo)}.</span></p>` : '';
     }
-    return `<a class="cart-regalo" href="/cuenta?registro=1">${ICON.gift}<span><b>Creá tu cuenta y obtené ${esc(regaloTxt())}</b>en tu primera compra${REGALO.minimo ? ` desde ${money(REGALO.minimo)}` : ''}. Creala antes de pagar: tu carrito queda guardado.</span></a>`;
+    // 07/12/2026: sin sesión, ya no manda a otra pantalla justo antes de pagar: el regalo se activa en el mismo pago
+    // (shared/checkout.js, "Usá tus $7.000 de regalo": crea la cuenta con los datos del formulario)
+    const monto = REGALO.tipo === 'porcentaje' ? `${REGALO.valor}%` : money(REGALO.valor);
+    const desc = montoRegalo(REGALO, t.subtotal);
+    return `<p class="cart-regalo cart-regalo-pago">${ICON.gift}<span><b>Tenés ${esc(monto)} de regalo en tu primera compra</b>${desc
+      ? `Lo activás al pagar, creando tu cuenta en el mismo paso: pagás ${money(t.subtotal - desc)}.`
+      : `Lo activás al pagar, creando tu cuenta en el mismo paso${REGALO.minimo ? ` (en compras desde ${money(REGALO.minimo)})` : ''}.`}</span></p>`;
   }
 
   /* ---------- Botón del encabezado ---------- */
@@ -381,7 +399,7 @@
     return abrir();
   }
 
-  window.Carrito = { agregar, cambiar, quitar, vaciar, items, lineas, contar, cuotas, totales, codigo, codigoActual, consultar, abrir, cerrar, comprar, regalo: { txt: regaloTxt, mio: regaloMio, monto: montoRegalo, html: regaloHTML } };
+  window.Carrito = { agregar, cambiar, quitar, vaciar, items, lineas, contar, cuotas, totales, codigo, codigoActual, consultar, abrir, cerrar, comprar, paso, regalo: { txt: regaloTxt, mio: regaloMio, monto: montoRegalo, html: regaloHTML } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarBoton);
   else montarBoton();
   // Si cambia en otra pestaña

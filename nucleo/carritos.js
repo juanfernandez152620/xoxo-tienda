@@ -17,6 +17,9 @@ const DIAS = 30;
 // Sin cambios en este tiempo y sin pedido pagado: abandonado
 const ABANDONADO_MIN = 60;
 
+// 07/12/2026: hasta dónde llegó (lo manda la página): el carrito, el formulario de pago, completando sus datos o
+// mandó el formulario. Se guarda el más avanzado de ese carrito.
+const PASOS = ['carrito', 'formulario', 'datos', 'enviado'];
 const leer = () => { const d = leerJson(CARRITOS); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; };
 const guardar = d => escribir(CARRITOS, aJson(d));
 const priceOf = p => p.price || (p.cuotas ? p.cuotas[12] * 12 : 0);
@@ -38,9 +41,13 @@ function anotar(body = {}, cliente = null) {
     if (!antes) return true;
     antes.vacioEn = ahora;
   } else {
+    const sigue = antes && !antes.vacioEn;
+    const pasoAntes = sigue ? PASOS.indexOf(antes.paso) : -1;
+    const pasoNuevo = PASOS.indexOf(body.paso);
     d[vid] = {
       vid,
-      creado: antes && !antes.vacioEn ? antes.creado : ahora,
+      creado: sigue ? antes.creado : ahora,
+      paso: PASOS[Math.max(0, pasoAntes, pasoNuevo)],
       actualizado: ahora,
       v: sitio.VARIANTS.includes(body.v) ? body.v : (antes && antes.v) || '',
       items: items.map(it => ({ ...it, name: catalogo[it.id].name, price: priceOf(catalogo[it.id]) })),
@@ -75,10 +82,10 @@ function lista(pedidos = []) {
       : ped ? { nombre: ped.buyer.name, email: ped.buyer.email, telefono: ped.buyer.phone, de: 'pago' } : null;
     return {
       id: crypto.createHash('sha256').update(c.vid).digest('hex').slice(0, 10),
-      creado: c.creado, actualizado: c.actualizado, vacioEn: c.vacioEn || null, v: c.v, items: c.items, total: c.total,
+      creado: c.creado, actualizado: c.actualizado, vacioEn: c.vacioEn || null, v: c.v, items: c.items, total: c.total, paso: c.paso || 'carrito',
       estado, contacto, pedido: ped ? { ref: ped.ref, status: ped.status, amount: ped.amount, method: ped.method } : null,
     };
   }).sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
 }
 
-module.exports = { anotar, lista, ABANDONADO_MIN };
+module.exports = { anotar, lista, ABANDONADO_MIN, PASOS };

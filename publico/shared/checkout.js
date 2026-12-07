@@ -91,6 +91,20 @@
   let root = null;
   let lines = [];      // [{ p, n }]: el carrito, o un solo producto
   let product = null;  // el primero (para los textos de un solo producto)
+
+  // 07/12/2026: cada paso del pago queda en el Registro (tocó Pagar, empezó a completar, mandó el formulario y, si no
+  // pasó, por qué) y en Carritos (hasta dónde llegó), para saber dónde se cortan las compras
+  let empezo = false;
+  const track = (tipo, data = {}) => { if (window.TB_TRACK) window.TB_TRACK(tipo, (lines[0] && lines[0].p.id) || '', data); };
+  const paso = p => { if (window.Carrito && window.Carrito.paso) window.Carrito.paso(p); };
+  const CAMPOS = {
+    name: 'nombre y apellido', email: 'email', phone: 'celular', dni: 'DNI', address: 'dirección', city: 'localidad',
+    province: 'provincia', cp: 'código postal', branch: 'sucursal', clave: 'contraseña de la cuenta',
+  };
+  // Regalo de bienvenida sin sesión: lo activa el tilde "Usá tus $7.000 de regalo" (crea la cuenta al pagar)
+  const REGALO = SITE.bienvenida || null;
+  const sinSesion = () => !window.TB_CLIENTE;
+  const conCuentaNueva = () => Boolean(REGALO && sinSesion() && root && $('[name="crearCuenta"]') && $('[name="crearCuenta"]').checked);
   const subtotal = () => lines.reduce((s, l) => s + priceOf(l.p) * l.n, 0);
   const peso = () => lines.reduce((s, l) => s + (Envios ? Envios.peso(l.p) : 0) * l.n, 0);
   let plan = 12;
@@ -153,6 +167,13 @@
                   <input name="dni" inputmode="numeric" required pattern="[0-9.]{7,10}" maxlength="10" placeholder="Sin puntos"></label>
               </div>
             </fieldset>
+
+            <div class="co-cuenta" hidden>
+              <label class="co-check"><input type="checkbox" name="crearCuenta">
+                <span><b class="co-cuenta-t"></b><small class="co-cuenta-s"></small></span></label>
+              <label class="co-field co-clave" hidden><span>Elegí una contraseña para tu cuenta</span>
+                <input name="clave" type="password" autocomplete="new-password" minlength="8" maxlength="100" placeholder="8 caracteres o más"></label>
+            </div>
 
             ${COORD ? `
             <fieldset class="co-fields co-ship">
@@ -237,6 +258,20 @@
       if (e.target.name === 'method') paintMethod();
       if (e.target.name === 'delivery') paintDelivery();
       if (e.target.name === 'province') paintShipping();
+      if (e.target.name === 'crearCuenta') {
+        const clave = form.elements.clave;
+        $('.co-clave').hidden = !e.target.checked;
+        clave.required = e.target.checked;
+        paintTotals();
+        if (e.target.checked) clave.focus();
+      }
+    });
+    // 07/12/2026: cuando empieza a completar sus datos (una vez por formulario abierto) queda en el Registro y en Carritos
+    form.addEventListener('input', e => {
+      if (empezo || ['coupon', 'method', 'crearCuenta'].includes(e.target.name)) return;
+      empezo = true;
+      track('datos');
+      paso('datos');
     });
     // El código postal completa la provincia (se puede corregir)
     form.elements.cp.addEventListener('input', () => {
@@ -345,7 +380,8 @@
     // Código propio o regalo de bienvenida (cuenta nueva, primera compra): el que más descuenta, igual que el servidor
     const R = window.Carrito && window.Carrito.regalo;
     const deCodigo = own ? Math.round(price * own.percent / 100) : 0;
-    const deRegalo = R ? R.monto(R.mio(), price) : 0;
+    // Con sesión: el regalo de su cuenta (si le toca). Sin sesión: el de la tienda, si tildó "crear mi cuenta"
+    const deRegalo = !R ? 0 : sinSesion() ? (conCuentaNueva() ? R.monto(REGALO, price) : 0) : R.monto(R.mio(), price);
     const regalo = deRegalo > deCodigo;
     const desc = regalo ? deRegalo : deCodigo;
     const n = lines.reduce((s, l) => s + l.n, 0);
@@ -360,11 +396,24 @@
     $('.co-total strong').textContent = money(price - desc + shipCost);
     totalActual = price - desc + shipCost;
     aplicarMinimos();
-    // La invitación a crear la cuenta (sin sesión) o el aviso de que el regalo ya está aplicado
+    // Con sesión: el aviso de que el regalo ya está aplicado (R.html). Sin sesión: el tilde para crear la cuenta acá
     const box = $('.co-regalo');
-    const html = R ? R.html({ regalo, subtotal: price }) : '';
+    const html = R && !sinSesion() ? R.html({ regalo, subtotal: price }) : '';
     box.innerHTML = html;
     box.hidden = !html;
+    const cta = $('.co-cuenta');
+    const monto = !REGALO ? '' : REGALO.tipo === 'porcentaje' ? `${REGALO.valor}%` : money(REGALO.valor);
+    const posible = R && REGALO ? R.monto(REGALO, price) : 0;
+    cta.hidden = !(REGALO && sinSesion());
+    if (!cta.hidden) {
+      const tildado = conCuentaNueva();
+      $('.co-cuenta-t').textContent = `🎁 Usá tus ${monto} de regalo`;
+      $('.co-cuenta-s').textContent = !posible
+        ? `Vale en compras desde ${money(REGALO.minimo || 0)}.`
+        : posible <= deCodigo ? `Tu código ${own.code} ya descuenta más que el regalo en esta compra.`
+        : tildado ? `Listo: creamos tu cuenta con estos datos y pagás ${money(price - posible + shipCost)}.`
+        : `Tildalo y pagás ${money(price - posible + shipCost)} en vez de ${money(price - deCodigo + shipCost)}: creamos tu cuenta con estos datos.`;
+    }
   }
 
   // Monto mínimo de cada medio (30/11/2026: GO cuotas, desde $1.500; lo dice el servidor en /api/checkout/config).
@@ -470,6 +519,10 @@
     root.hidden = false;
     document.documentElement.classList.add('co-lock');
     $('.co-x').focus({ preventScroll: true });
+    // Tocó "Pagar": se abrió el formulario
+    empezo = false;
+    track('pagar', { n: lines.reduce((s, l) => s + l.n, 0) });
+    paso('formulario');
 
     // Medios activos según el servidor
     const cfg = await loadConfig();
@@ -536,12 +589,17 @@
     e.preventDefault();
     const form = e.currentTarget;
     showError('');
-    if (!form.reportValidity()) return;
+    const noPasa = motivo => track('enviar', { ok: false, motivo });
+    if (!form.reportValidity()) {
+      const mal = [...form.elements].find(el => el.willValidate && !el.checkValidity());
+      return noPasa(mal ? `Falta completar o revisar: ${CAMPOS[mal.name] || mal.name}` : 'Faltan datos');
+    }
     const method = selectedMethod();
-    if (!method) return showError('Elegí cómo querés pagar.');
+    if (!method) { noPasa('Falta elegir cómo pagar'); return showError('Elegí cómo querés pagar.'); }
     const f = form.elements;
     const ship = selectedShip();
-    if (!ship) return showError('Elegí cómo querés recibir tu compra.');
+    if (!ship) { noPasa('Falta elegir la entrega'); return showError('Elegí cómo querés recibir tu compra.'); }
+    paso('enviado');
     const payload = {
       version: VERSION,
       productId: product.id,
@@ -553,6 +611,8 @@
       delivery: { type: ship.id, address: [f.address.value.trim(), f.floor && f.floor.value.trim()].filter(Boolean).join(', '), city: f.city.value, province: f.province.value, cp: f.cp.value, branch: f.branch.value },
       coupon: own ? own.code : couponOk ? f.coupon.value.trim() : '',
       vid: (() => { try { return localStorage.getItem('tb:vid') || ''; } catch { return ''; } })(),
+      // Tildó "Usá tus $7.000 de regalo": el servidor crea la cuenta con estos datos y esta contraseña (no se guarda acá)
+      ...(conCuentaNueva() ? { cuenta: { clave: f.clave.value } } : {}),
     };
     store.set('cc:buyer', {
       name: f.name.value, email: f.email.value, phone: f.phone.value, dni: f.dni.value,
@@ -567,9 +627,11 @@
       const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || 'No pudimos iniciar el pago.');
+      track('enviar', { ok: true });
       location.href = data.url; // a la pasarela (GO cuotas o Mercado Pago)
     } catch (err) {
       const msg = err instanceof TypeError ? 'No hay conexión con el servidor de pagos.' : err.message;
+      noPasa(msg);
       showError(`${esc(msg)} <a href="${esc(waHref(askText()))}" target="_blank" rel="noopener">Comprar por WhatsApp</a>`, true);
       btn.disabled = false;
       btn.removeAttribute('aria-busy');
