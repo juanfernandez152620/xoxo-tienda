@@ -75,6 +75,37 @@ function titulo(site, cat) {
   return c ? `${c.name} · ${site.store.name}` : site.texts.seoTitle;
 }
 
+// 10/12/2026: Píxel de Meta (el código que da Meta, con el id de XOXO Tecno). Va en todas las páginas de la tienda
+// (no en /admin ni /administracion) y cuenta cada visita (PageView). Los otros avisos los manda la tienda con
+// window.TB_META: AddToCart (shared/carrito.js), InitiateCheckout y Purchase (shared/checkout.js; Purchase = tocó
+// "Pagar con …" y el pedido se creó). Solo manda datos desde xoxotecno.com.ar: en la vista previa local no carga
+// nada de Meta y lo que se habría mandado queda en window.TB_PIXEL_PRUEBA.
+const PIXEL_META = '2310681660321398';
+const pixel = () => `<script>
+  (function (w) {
+    if (/(^|\\.)xoxotecno\\.com\\.ar$/.test(location.hostname)) {
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+    } else {
+      w.fbq = function () { (w.TB_PIXEL_PRUEBA = w.TB_PIXEL_PRUEBA || []).push([].slice.call(arguments)); };
+    }
+    w.fbq('init', '${PIXEL_META}');
+    w.fbq('track', 'PageView');
+    // Un aviso a Meta; con id (el del pedido), Meta no lo cuenta dos veces
+    w.TB_META = function (evento, datos, id) {
+      try { if (id) w.fbq('track', evento, datos || {}, { eventID: String(id) }); else w.fbq('track', evento, datos || {}); } catch (e) {}
+    };
+  })(window);
+  </script>
+  <noscript><img height="1" width="1" style="display:none" alt=""
+  src="https://www.facebook.com/tr?id=${PIXEL_META}&amp;ev=PageView&amp;noscript=1"></noscript>`;
+
 function render(nombre, cat = '') {
   const site = sitio.cargar();
   const pago = pagos.activo();
@@ -91,6 +122,7 @@ function render(nombre, cat = '') {
       case 'datos': return datos(pago, cat, nombre.replace(/\.html$/, ''));
       case 'pago': return pago ? `<script src="${asset('/shared/checkout.js')}"></script>\n  <script src="${asset('/shared/carrito.js')}" defer></script>` : '';
       case 'cat': return esc(cat);
+      case 'pixel': return pixel();
       default: return marca;
     }
   });
@@ -122,7 +154,11 @@ function entrada(url, origen, cat = '') {
   // cambiar el que tiene guardado ese navegador
   const probar = url.searchParams.get('probar');
   const forzar = sitio.EN_PRUEBA.includes(probar) ? probar : '';
-  const cfg = { mode: site.ab.mode, weights: site.ab.weights, round: site.ab.round, src, base: '', cat, cats, forzar };
+  // 10/12/2026: el fbclid que agrega Meta al link del anuncio pasa a la página del diseño: con él, el píxel sabe de
+  // qué anuncio vino la compra
+  const fb = url.searchParams.get('fbclid');
+  const fbclid = typeof fb === 'string' && /^[\w.-]{1,500}$/.test(fb) ? fb : '';
+  const cfg = { mode: site.ab.mode, weights: site.ab.weights, round: site.ab.round, src, base: '', cat, cats, forzar, fbclid };
   const t = site.texts;
   return `<!doctype html>
 <html lang="es-AR">
@@ -158,7 +194,7 @@ function entrada(url, origen, cat = '') {
   try { sessionStorage.setItem('tb:entrada', JSON.stringify({ src: c.src, ref: document.referrer })); } catch (e) {}
   var cat = c.cat || (c.cats.length ? c.cats[Math.floor(Math.random() * c.cats.length)] : '');
   if (!/^#[pvx]=/.test(location.hash)) { try { sessionStorage.setItem('tb:ir-productos', '1'); } catch (e) {} }
-  location.replace(c.base + '/' + a.v + '/' + (cat ? cat + '/' : '') + location.hash);
+  location.replace(c.base + '/' + a.v + '/' + (cat ? cat + '/' : '') + (c.fbclid ? '?fbclid=' + encodeURIComponent(c.fbclid) : '') + location.hash);
 })(${js(cfg)});
 </script>
 </head>
@@ -184,6 +220,7 @@ function productoAnuncio(id) {
       case 'datos': return `${datos(pago, p.cat, 'producto')}  <script>window.PRODUCTO_ID = ${js(p.id)};</script>\n`;
       case 'ab': return js({ mode: site.ab.mode, weights: site.ab.weights, round: site.ab.round, disenos: ['historia', 'minimalista'] });
       case 'pago': return pago ? `<script src="${asset('/shared/checkout.js')}"></script>\n  <script src="${asset('/shared/carrito.js')}" defer></script>` : '';
+      case 'pixel': return pixel();
       default: return marca;
     }
   });

@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="{{asset:/shared/secciones.css}}">
   <!-- Modo claro/oscuro elegido por el visitante, antes de pintar (evita un parpadeo) -->
   <script>(function () { var t = 'light'; try { if (localStorage.getItem('xoxo:tema') === 'dark') t = 'dark'; } catch (e) {} document.documentElement.dataset.theme = t; })();</script>
+  <!-- Pixel de Meta (nucleo/paginas.js) -->
+  {{pixel}}
 </head>
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>

@@ -84,6 +84,8 @@
     if (it) it.n = Math.min(tope(id), it.n + n); else list.push({ id, n: Math.min(tope(id), n) });
     guardar(list);
     if (window.TB_TRACK) window.TB_TRACK('carrito', id, { n });
+    // 10/12/2026: aviso al píxel de Meta (no es la compra: la compra es cuando toca "Pagar con …")
+    if (window.TB_META) window.TB_META('AddToCart', { content_ids: [id], content_type: 'product', num_items: n });
   }
   function cambiar(id, n) {
     const list = leer().map(x => (x.id === id ? { ...x, n: Math.max(1, Math.min(MAX, tope(id) || 1, n)) } : x));

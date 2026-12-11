@@ -637,7 +637,8 @@ async function crear(body, extra = {}) {
   try {
     const result = state.demo ? demoCrear(order) : method === 'mercadopago' ? await mpCrear(order, lines) : await gcCrear(order);
     actualizar(id, { status: 'pending', gateway: result.gateway });
-    return [200, { url: result.url, pedido: id }];
+    // total: el aviso de compra al píxel de Meta (shared/checkout.js) lo manda con este monto
+    return [200, { url: result.url, pedido: id, total: order.amount }];
   } catch (err) {
     actualizar(id, { status: 'error', error: err.message });
     console.error(`[pedido ${order.ref}]`, err.message);

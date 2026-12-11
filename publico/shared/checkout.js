@@ -97,6 +97,15 @@
   let empezo = false;
   const track = (tipo, data = {}) => { if (window.TB_TRACK) window.TB_TRACK(tipo, (lines[0] && lines[0].p.id) || '', data); };
   const paso = p => { if (window.Carrito && window.Carrito.paso) window.Carrito.paso(p); };
+  // 10/12/2026: avisos al píxel de Meta (nucleo/paginas.js): abrió el formulario de pago (InitiateCheckout) y tocó
+  // "Pagar con …" y el pedido se creó (Purchase, la compra que cuenta Meta)
+  const meta = (evento, datos, id) => { if (window.TB_META) window.TB_META(evento, datos, id); };
+  const paraMeta = () => ({
+    content_ids: lines.map(l => l.p.id),
+    content_type: 'product',
+    num_items: lines.reduce((s, l) => s + l.n, 0),
+    currency: 'ARS',
+  });
   const CAMPOS = {
     name: 'nombre y apellido', email: 'email', phone: 'celular', dni: 'DNI', address: 'dirección', city: 'localidad',
     province: 'provincia', cp: 'código postal', branch: 'sucursal', clave: 'contraseña de la cuenta',
@@ -522,6 +531,7 @@
     // Tocó "Pagar": se abrió el formulario
     empezo = false;
     track('pagar', { n: lines.reduce((s, l) => s + l.n, 0) });
+    meta('InitiateCheckout', { ...paraMeta(), value: subtotal() });
     paso('formulario');
 
     // Medios activos según el servidor
@@ -628,6 +638,12 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || 'No pudimos iniciar el pago.');
       track('enviar', { ok: true });
+      // La compra para Meta: con el número de pedido, así no se cuenta dos veces. Se espera un momento antes de ir a
+      // la pasarela para que el aviso alcance a salir
+      if (window.TB_META) {
+        meta('Purchase', { ...paraMeta(), value: Number(data.total) || subtotal() }, data.pedido);
+        await new Promise(r => setTimeout(r, 400));
+      }
       location.href = data.url; // a la pasarela (GO cuotas o Mercado Pago)
     } catch (err) {
       const msg = err instanceof TypeError ? 'No hay conexión con el servidor de pagos.' : err.message;
