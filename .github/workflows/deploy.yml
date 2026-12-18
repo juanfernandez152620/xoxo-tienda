@@ -31,7 +31,7 @@ jobs:
 
       - name: Revisar que el código arranque
         run: |
-          for f in servidor.js nucleo/*.js deploy/*.js publico/shared/*.js publico/*/js/app.js publico/admin/app.js; do node --check "$f"; done
+          for f in servidor.js tienda.js nucleo/*.js deploy/*.js publico/versiones/*.js publico/shared/*.js publico/*/js/app.js publico/admin/app.js; do node --check "$f"; done
           DATOS="$RUNNER_TEMP/datos" PORT=3999 node servidor.js &
           for i in $(seq 1 15); do sleep 1; curl -fsS -o /dev/null http://127.0.0.1:3999/red-social/ && break; done
           curl -fsS -o /dev/null http://127.0.0.1:3999/red-social/
@@ -41,6 +41,7 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:3999/profesional/
           curl -fsS -o /dev/null http://127.0.0.1:3999/profesional/contenido/
           curl -fsS -o /dev/null http://127.0.0.1:3999/red-social/ventilacion/
+          curl -fsS -o /dev/null http://127.0.0.1:3999/admin/versiones/
           bash -n deploy/desplegar.sh && bash -n deploy/dominio.sh
           kill %1
 

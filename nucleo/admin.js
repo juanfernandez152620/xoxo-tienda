@@ -17,6 +17,7 @@ const ia = require('./ia');
 const correo = require('./correo');
 const stock = require('./stock');
 const vendedores = require('./vendedores');
+const reportes = require('./reportes');
 
 const SUBIDAS = path.join(DATOS, 'subidas');
 const MAX_FOTO = 8 * 1048576;
@@ -158,6 +159,21 @@ async function atender(ruta, req, res, url, h) {
         'X-Content-Type-Options': 'nosniff',
       });
       return res.end(asJson ? JSON.stringify(estadisticas.leerRegistro(day), null, 2) : fs.readFileSync(file));
+    }
+
+    // 18/12/2026: reportes para Excel (ventas, stock, clientes, carritos, cupones, visitas), uno por uno o todos en un ZIP
+    case 'GET /reportes':
+      return h.json(200, { reportes: reportes.lista() });
+    case 'GET /reportes/descargar': {
+      const rep = reportes.generar(url.searchParams.get('id'), url.searchParams.get('desde'), url.searchParams.get('hasta'));
+      if (!rep) return h.json(404, { error: 'No existe ese reporte' });
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${rep.archivo}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(rep.csv);
+    }
+    case 'GET /reportes/todos': {
+      const todo = reportes.todos(url.searchParams.get('desde'), url.searchParams.get('hasta'));
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${todo.archivo}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return require('./versiones').zip(res, todo.entradas).catch(() => res.destroy());
     }
 
     case 'GET /backups':

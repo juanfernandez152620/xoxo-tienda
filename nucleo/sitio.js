@@ -649,6 +649,8 @@ function normalizar(s) {
     // ¿Se venden celulares? Desde el 17/11/2026 no: Red social y Minimalista muestran las 3 categorías.
     // Prendido, vuelve el catálogo de celulares (con sus videos y cuotas).
     phones: st.phones === true,
+    // 18/12/2026: el número del píxel de Meta (solo números). Vacío = sin píxel. Si nunca se cargó, el de XOXO Tecno.
+    metaPixel: st.metaPixel === undefined ? '2310681660321398' : String(st.metaPixel ?? '').replace(/\D/g, '').slice(0, 20),
     tag: txt(st.tag, 20),
     city: txt(st.city, 60),
     greeting: txt(st.greeting, 300),
@@ -857,4 +859,4 @@ function promoVigente(site = cargar()) {
   return p.hasta && p.hasta < hoy ? null : p;
 }
 
-module.exports = { CUOTAS_CREDITO, VARIANTS, EN_PRUEBA, CATS, PRINCIPAL, EMPRESAS, SITIO, COPIAS, txt, normalizar, cargar, guardar, copiar, publico, promoVigente, ogImage, absoluta };
+module.exports = { CUOTAS_CREDITO, EXTRA_ICONS, VARIANTS, EN_PRUEBA, CATS, PRINCIPAL, EMPRESAS, SITIO, COPIAS, txt, normalizar, cargar, guardar, copiar, publico, promoVigente, ogImage, absoluta };

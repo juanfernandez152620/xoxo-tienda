@@ -124,7 +124,7 @@ function configurar({ aviso }) {
 }
 
 // Todo lo del panel: cada producto del catálogo con su stock y los últimos movimientos (cargas y ventas)
-function admin(catalogo, pedidos) {
+function admin(catalogo, pedidos, { todos = false } = {}) {
   const d = leer();
   const st = calcular(pedidos);
   const productos = catalogo.map(p => {
@@ -144,7 +144,7 @@ function admin(catalogo, pedidos) {
     }
   }
   const cargas = leerMovimientos().map(m => ({ ...m, tipo: 'carga' }));
-  const movimientos = [...ventas, ...cargas].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 80);
+  const movimientos = [...ventas, ...cargas].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, todos ? undefined : 80); // todos: para los reportes
   return { aviso: d.aviso, reservaMin: RESERVA_MIN, productos, movimientos };
 }
 

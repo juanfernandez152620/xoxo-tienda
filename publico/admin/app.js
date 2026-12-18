@@ -149,7 +149,7 @@
   }
 
   /* ---------- Vistas ---------- */
-  const VIEWS = { carritos: viewCarritos, inicio: viewInicio, sucursales: viewSucursales, equipo: viewEquipo, paginas: viewPaginas, clientes: viewClientes, estadisticas: viewStats, ia: viewChat, pedidos: viewOrders, anuncio: viewAb, productos: viewProducts, accesorios: viewExtras, stock: viewStock, tienda: viewStore, registro: viewLog, copias: viewBackups, cuenta: viewAccount, usuarios: viewUsuarios };
+  const VIEWS = { carritos: viewCarritos, inicio: viewInicio, sucursales: viewSucursales, equipo: viewEquipo, paginas: viewPaginas, clientes: viewClientes, estadisticas: viewStats, ia: viewChat, pedidos: viewOrders, anuncio: viewAb, productos: viewProducts, accesorios: viewExtras, stock: viewStock, tienda: viewStore, registro: viewLog, copias: viewBackups, reportes: viewReportes, cuenta: viewAccount, usuarios: viewUsuarios };
   const esAdminVentas = () => Boolean(S.yo && S.yo.rol === 'admin');
   const permitida = tab => (VENDEDORES ? SECCIONES_VENDEDOR.includes(tab) || (tab === 'usuarios' && esAdminVentas()) : tab !== 'usuarios');
   const loading = '<p class="muted">Cargando…</p>';
@@ -185,6 +185,7 @@
       if (tab === 'registro') await loadLog();
       if (tab === 'carritos') { S.carts = await api('/carritos'); render(); }
       if (tab === 'copias') { S.backups = await api('/backups'); render(); }
+      if (tab === 'reportes') { S.reportes = (await api('/reportes')).reportes; render(); }
       if (tab === 'cuenta') { S.server = await api('/servidor'); render(); }
       if (tab === 'usuarios' || (tab === 'cuenta' && !VENDEDORES)) { S.usuarios = (await api('/usuarios')).usuarios; render(); }
     } catch (err) { toast(err.message, true); }
@@ -1019,6 +1020,7 @@
           ${field('Ciudad', 'store.city')}
         </div>
         <p class="muted">Los teléfonos y las direcciones de las sucursales se editan en <a href="#anuncio" data-tab="anuncio">Anuncio</a>.</p>
+        ${field('Píxel de Meta (número)', 'store.metaPixel', { ph: 'Vacío = sin píxel', help: 'El número del píxel de Meta (Administrador de eventos → Orígenes de datos). Cuenta visitas, carritos, inicios de pago y compras. Solo manda datos desde el dominio de la tienda.' })}
         ${area('Mensaje de los botones generales de WhatsApp', 'store.greeting', { rows: 2, help: 'Los botones de cada celular arman su propio mensaje con el modelo y las cuotas.' })}
         ${field('Hashtags de las descripciones', 'store.hashtags', { kind: 'csv', help: 'Separados por coma, sin #.' })}
       </section>
@@ -1929,6 +1931,40 @@
   }
 
   /* ----- Copias de seguridad ----- */
+  /* ----- Reportes (18/12/2026): todo para Excel, con rango de fechas ----- */
+  function rangoReportes() {
+    const hoy = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+    const r = S.repRango || 'mes';
+    if (r === 'todo') return { desde: '', hasta: '' };
+    if (r === 'elegir') return { desde: S.repDesde || '', hasta: S.repHasta || '' };
+    const d = new Date(`${hoy}T12:00:00Z`);
+    if (r === 'mes') return { desde: `${hoy.slice(0, 8)}01`, hasta: hoy };
+    if (r === 'mes-pasado') { d.setUTCDate(0); const fin = d.toISOString().slice(0, 10); return { desde: `${fin.slice(0, 8)}01`, hasta: fin }; }
+    d.setUTCDate(d.getUTCDate() - (r === '7' ? 6 : 29));
+    return { desde: d.toISOString().slice(0, 10), hasta: hoy };
+  }
+  const repQs = () => { const { desde, hasta } = rangoReportes(); return `desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`; };
+  function viewReportes() {
+    const R = S.reportes;
+    if (!R) return `<div class="page-head"><h1>Reportes</h1></div>${loading}`;
+    const r = S.repRango || 'mes';
+    const opciones = [['mes', 'Este mes'], ['mes-pasado', 'El mes pasado'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días'], ['todo', 'Todo'], ['elegir', 'Elegir fechas']];
+    const { desde, hasta } = rangoReportes();
+    return `
+      <div class="page-head"><h1>Reportes</h1></div>
+      <section class="card">
+        <div class="card-head"><h2>Período</h2><p>Se abren con Excel. Las fechas van en hora de Argentina.</p></div>
+        <div class="row">${opciones.map(([v, t]) => `<button class="btn small${r === v ? ' primary' : ''}" type="button" data-act="rep-rango" data-v="${v}"${r === v ? ' aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>
+        ${r === 'elegir' ? `<div class="row"><label>Desde <input type="date" id="rep-desde" value="${esc(S.repDesde || '')}"></label><label>Hasta <input type="date" id="rep-hasta" value="${esc(S.repHasta || '')}"></label></div>` : ''}
+        <p class="muted">${desde || hasta ? `Del ${desde ? desde.split('-').reverse().join('/') : 'principio'} al ${hasta ? hasta.split('-').reverse().join('/') : 'día de hoy'}.` : 'Todo, desde el principio.'}</p>
+        <div class="row"><a class="btn" href="${apiUrl(`/reportes/todos?${repQs()}`)}" data-rep>Descargar todos (ZIP)</a></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Uno por uno</h2></div>
+        <div class="table-wrap"><table><tbody>${R.map(x => `<tr><td>${esc(x.nombre)}${x.fechas ? '' : ' <span class="muted">(como está hoy)</span>'}</td><td class="num"><a class="btn small" href="${apiUrl(`/reportes/descargar?id=${x.id}&${repQs()}`)}" data-rep>Descargar (Excel)</a></td></tr>`).join('')}</tbody></table></div>
+      </section>`;
+  }
+
   function viewBackups() {
     const B = S.backups;
     if (!B) return `<div class="page-head"><h1>Copias</h1></div>${loading}`;
@@ -2141,6 +2177,8 @@
     syncSavebar();
   });
   document.addEventListener('change', e => {
+    // Reportes: las fechas elegidas a mano
+    if (e.target.id === 'rep-desde' || e.target.id === 'rep-hasta') { S[e.target.id === 'rep-desde' ? 'repDesde' : 'repHasta'] = e.target.value; render(); return; }
     const el = e.target.closest('[data-path]');
     if (el && el.hasAttribute('data-rerender')) render();
   });
@@ -2299,6 +2337,7 @@
         toast('Nota guardada.');
       } catch (err) { toast(err.message, true); }
     },
+    'rep-rango'(el) { S.repRango = el.dataset.v; render(); },
     'orders-csv'() {
       const col = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const filas = [['Código', 'Fecha', 'Estado del pago', 'Entrega', 'Productos', 'Código de descuento', 'Descuento', 'Envío', 'Total', 'Medio', 'Cuotas', 'Cliente', 'Email', 'Teléfono', 'DNI', 'Dirección', 'Empresa', 'Seguimiento', 'Nota']];

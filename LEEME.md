@@ -25,7 +25,8 @@ desaparece de ese archivo. ¿Te la olvidaste? Escribí una nueva en `"clave"` (1
 | `/anuncio/audio/` (y `ventilacion`, `contenido`) | Anuncio de una categoría: entra directo a esa categoría, en su diseño |
 | `/red-social/`, `/minimalista/`, `/historia/` y `/profesional/` | Cada diseño (con `?ver` se ve aunque esté apagado) |
 | `/profesional/audio/` (en los 4 diseños) | La home de una categoría (`shared/secciones.js`): portada, beneficios, productos, guía, cómo comprar, envíos, garantía y preguntas |
-| `/admin/` | Panel: estadísticas, pedidos, anuncio y sucursales, productos, textos, registro, copias y cuenta |
+| `/admin/` | Panel: estadísticas, pedidos, anuncio y sucursales, productos, textos, reportes, registro, copias y cuenta |
+| `/admin/versiones/` | Versiones: cambiar la tienda con el JSON de una IA, editar sus archivos, volver a cualquier versión y bajar el código (ver `MANUAL.md`) |
 
 ## Pago online
 
@@ -66,11 +67,13 @@ Las fotos JPG grandes del celular se achican a 1600 px antes de subirse.
 ## Carpetas
 
 ```
-servidor.js        arranque y rutas
+servidor.js        arranque: vigila la tienda, atiende /admin/versiones/ y vuelve atrás solo si un cambio no arranca
+tienda.js          la tienda: todas sus rutas (la arranca servidor.js; se puede cambiar desde el panel)
 nucleo/            entorno, archivos, contenido (sitio), estadísticas, reparto, sesión, pagos, páginas y API del panel
 plantillas/        HTML de los dos diseños y del panel, con marcas {{...}} que completa el servidor
 publico/           CSS, JS, fotos y logos que se publican tal cual
 semilla/           contenido de fábrica
+MANUAL.md          manual corto para el dueño · CAMBIOS.md: qué trae cada versión · VERSION: el número de esta
 datos/             lo que se genera al usarla (no va a GitHub): config.json, sitio.json, estadisticas.json,
                    reparto.json, pedidos.json, registro/AAAA-MM-DD.jsonl, backups/ y subidas/
 ```

@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { PUBLICO, PLANTILLAS } = require('./entorno');
+const { PUBLICO, PLANTILLAS, BASE_URL } = require('./entorno');
 const sitio = require('./sitio');
 const pagos = require('./pagos');
 const stock = require('./stock');
@@ -75,15 +75,25 @@ function titulo(site, cat) {
   return c ? `${c.name} · ${site.store.name}` : site.texts.seoTitle;
 }
 
-// 10/12/2026: Píxel de Meta (el código que da Meta, con el id de XOXO Tecno). Va en todas las páginas de la tienda
-// (no en /admin ni /administracion) y cuenta cada visita (PageView). Los otros avisos los manda la tienda con
-// window.TB_META: AddToCart (shared/carrito.js), InitiateCheckout y Purchase (shared/checkout.js; Purchase = tocó
-// "Pagar con …" y el pedido se creó). Solo manda datos desde xoxotecno.com.ar: en la vista previa local no carga
-// nada de Meta y lo que se habría mandado queda en window.TB_PIXEL_PRUEBA.
-const PIXEL_META = '2310681660321398';
-const pixel = () => `<script>
+// 10/12/2026: Píxel de Meta (el código que da Meta). Va en todas las páginas de la tienda (no en /admin ni
+// /administracion) y cuenta cada visita (PageView). Los otros avisos los manda la tienda con window.TB_META:
+// AddToCart (shared/carrito.js), InitiateCheckout y Purchase (shared/checkout.js; Purchase = tocó "Pagar con …" y el
+// pedido se creó). 18/12/2026: el número del píxel se carga en /admin → Tienda y textos (vacío = sin píxel), y solo
+// manda datos desde el dominio de la tienda (BASE_URL): en la vista previa local no carga nada de Meta y lo que se
+// habría mandado queda en window.TB_PIXEL_PRUEBA.
+const HOST_TIENDA = (() => {
+  let h = '';
+  try { h = new URL(BASE_URL).hostname.replace(/^www\./, ''); } catch {}
+  return !h || h === 'localhost' || /\.(localhost|test)$/.test(h) || /^[\d.]+$/.test(h) || h.includes(':') ? '' : h;
+})();
+const HOST_RE = HOST_TIENDA ? `/(^|\\.)${HOST_TIENDA.replace(/\./g, '\\.')}$/` : '/^$/';
+const pixel = () => {
+  const id = sitio.cargar().store.metaPixel;
+  return id ? pixelDe(id) : '';
+};
+const pixelDe = PIXEL_META => `<script>
   (function (w) {
-    if (/(^|\\.)xoxotecno\\.com\\.ar$/.test(location.hostname)) {
+    if (${HOST_RE}.test(location.hostname)) {
       !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
       n.callMethod.apply(n,arguments):n.queue.push(arguments)};

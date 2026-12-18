@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Versiones · Panel</title>
+  <link rel="icon" href="/media/marca/xoxo-avatar.svg">
+  <link rel="stylesheet" href="versiones.css">
+</head>
+<!-- Versiones de la tienda (18/12/2026): cambiar la tienda con el JSON de una IA, editar sus archivos, volver a
+     cualquier versión y bajar el código. La atiende el arranque (servidor.js): anda aunque la tienda esté rota.
+     No se puede cambiar desde el panel. -->
+<body>
+  <header class="top">
+    <div class="top-in">
+      <b class="marca">Versiones</b>
+      <span class="chip" id="estado-tienda">…</span>
+      <nav class="top-links">
+        <a href="/admin/">← Volver al panel</a>
+        <a href="/" target="_blank" rel="noopener">Ver la tienda</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card login" id="login" hidden>
+      <h1>Entrar</h1>
+      <p class="soft">Con el mismo usuario y contraseña del panel.</p>
+      <form id="form-login">
+        <label>Usuario <input name="usuario" autocomplete="username" required></label>
+        <label>Contraseña <input name="clave" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary" type="submit">Entrar</button>
+        <p class="error" id="login-error" hidden></p>
+      </form>
+    </section>
+
+    <div id="app" hidden>
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="ia" aria-selected="true">Cambiar con IA</button>
+        <button type="button" role="tab" data-tab="versiones">Versiones</button>
+        <button type="button" role="tab" data-tab="archivos">Archivos</button>
+        <button type="button" role="tab" data-tab="copia">Copia del código</button>
+      </nav>
+
+      <!-- Cambiar con IA -->
+      <section class="tab" id="tab-ia">
+        <div class="card">
+          <h2><span class="num">1</span> Pedile el cambio a una IA</h2>
+          <p>Pasale la guía a cualquier IA (ChatGPT, Claude, Gemini…) y contale qué querés cambiar: el diseño, textos, productos, precios o algo nuevo. Te va a responder con un JSON.</p>
+          <div class="row">
+            <button class="btn primary" type="button" data-act="copiar-guia">Copiar la guía</button>
+            <a class="btn" href="/api/versiones/guia">Descargar la guía (.md)</a>
+          </div>
+          <details class="mas">
+            <summary>Para cambios de diseño o funciones: la guía con el código</summary>
+            <p class="soft">Elegí qué partes de la tienda va a cambiar. La IA recibe la guía, ese código y el contenido de la tienda en un solo archivo. Cuanto menos elijas, mejor la entiende.</p>
+            <div class="areas" id="areas">Cargando…</div>
+            <button class="btn" type="button" data-act="guia-completa">Descargar la guía con el código (.json)</button>
+          </details>
+          <p class="tip">¿Productos nuevos con fotos? Pasale las fotos a la IA: las va a nombrar como <code>adjunto:nombre.jpg</code> y acá abajo las adjuntás.</p>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">2</span> Pegá lo que te respondió</h2>
+          <textarea id="texto-ia" class="code" spellcheck="false" placeholder="Pegá acá la respuesta de la IA (con el JSON). Puede traer texto antes o después: se toma solo el JSON."></textarea>
+          <div class="row">
+            <label class="btn">Subir un archivo .json <input type="file" id="archivo-ia" accept=".json,.txt,application/json" hidden></label>
+          </div>
+          <div id="adjuntos" hidden>
+            <p><b>Fotos o videos que nombra el cambio</b></p>
+            <ul class="lista-adjuntos" id="lista-adjuntos"></ul>
+            <label class="btn">Elegir las fotos o videos <input type="file" id="archivos-adjuntos" multiple accept="image/*,video/mp4" hidden></label>
+          </div>
+          <div class="row">
+            <button class="btn primary" type="button" data-act="revisar">Revisar el cambio</button>
+          </div>
+          <p class="error" id="error-ia" hidden></p>
+        </div>
+
+        <div class="card" id="revision" hidden>
+          <h2><span class="num">3</span> Revisá y aplicá</h2>
+          <div id="revision-cuerpo"></div>
+          <div class="row" id="revision-botones">
+            <button class="btn primary" type="button" data-act="aplicar">Aplicar el cambio</button>
+            <button class="btn" type="button" data-act="cancelar">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="card" id="resultado" hidden></div>
+      </section>
+
+      <!-- Versiones -->
+      <section class="tab" id="tab-versiones" hidden>
+        <div class="card">
+          <div class="row spread">
+            <div>
+              <h2>Versiones</h2>
+              <p class="soft">Cada cambio queda guardado. Podés volver a cualquiera; volver también queda como una versión, así que se puede deshacer. Los pedidos, clientes y estadísticas nunca cambian.</p>
+            </div>
+            <button class="btn" type="button" data-act="volver" data-n="0">Volver a la original</button>
+          </div>
+          <div id="lista-versiones">Cargando…</div>
+        </div>
+      </section>
+
+      <!-- Archivos -->
+      <section class="tab" id="tab-archivos" hidden>
+        <div class="card">
+          <div class="row spread">
+            <div>
+              <h2>Archivos de la tienda</h2>
+              <p class="soft">Abrí cualquiera para verlo, editarlo o reemplazarlo. Cada cambio guardado queda como una versión.</p>
+            </div>
+            <button class="btn" type="button" data-act="nuevo-archivo">Archivo nuevo</button>
+          </div>
+          <input type="search" id="buscar-archivo" placeholder="Buscar un archivo (ej. historia.css)">
+          <div id="lista-archivos">Cargando…</div>
+        </div>
+        <div class="card" id="editor" hidden></div>
+      </section>
+
+      <!-- Copia -->
+      <section class="tab" id="tab-copia" hidden>
+        <div class="card">
+          <h2>Copia del código</h2>
+          <p>Un ZIP con todos los archivos de la tienda como están ahora. Sirve de respaldo o para pasársela a un programador.</p>
+          <div class="row">
+            <a class="btn primary" href="/api/versiones/codigo.zip">Descargar el código (sin fotos ni videos)</a>
+            <a class="btn" href="/api/versiones/codigo.zip?media=1">Descargar todo, con fotos y videos</a>
+          </div>
+          <p class="soft">No trae los datos (pedidos, clientes, stock) ni las claves de pago: esos están aparte y se bajan desde el panel, en Reportes y Copias.</p>
+          <p class="soft" id="espacio"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-in card" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <h2 id="modal-titulo"></h2>
+      <div id="modal-cuerpo"></div>
+      <div class="row">
+        <button class="btn primary" type="button" id="modal-si">Sí</button>
+        <button class="btn" type="button" id="modal-no">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="versiones.js"></script>
+</body>
+</html>

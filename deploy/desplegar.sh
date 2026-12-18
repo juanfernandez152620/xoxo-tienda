@@ -3,6 +3,8 @@
 # Lo corre GitHub Actions al subir un cambio: entra como el usuario xoxo con una llave que solo puede
 # ejecutar este script. En el servidor está instalado en /usr/local/bin/xoxo-desplegar (esta es la copia de referencia).
 # Si la tienda no responde después de reiniciarla, vuelve sola a la versión anterior.
+# 18/12/2026: ojo, publicar desde GitHub pisa los cambios hechos desde /admin/versiones/ (el panel los guarda en sus
+# versiones: se pueden volver a aplicar con "Descargar (JSON)" y pegarlo en "Cambiar con IA").
 set -uo pipefail
 
 APP=/srv/xoxo-tienda
@@ -37,7 +39,7 @@ volver() {
 
 dependencias "$antes" "$ahora" || volver "no se pudieron instalar las dependencias"
 
-for f in servidor.js nucleo/*.js; do
+for f in servidor.js tienda.js nucleo/*.js; do
   node --check "$f" 2>/dev/null || volver "$f tiene un error"
 done
 
